@@ -14,13 +14,20 @@ return new class extends Migration
         Schema::create('stores', function (Blueprint $table) {
             $table->id();
             $table->string('name', 100);
+            $table->string('store_type', 50)->nullable()->default('Custom Ecommerce');
+            $table->string('prefix', 10)->nullable(); // short prefix for the store
             $table->string('code', 30)->unique()->index(); // short unique code
             $table->string('phone', 30)->nullable();
             $table->string('email', 100)->nullable();
+            $table->string('website', 255)->nullable();
+            $table->string('owner_name', 100)->nullable();
             $table->text('address')->nullable();
 
             $table->string('logo')->nullable(); // optional image logo
             $table->tinyInteger('status')->default(1)->comment('1=active,0=inactive')->index();
+
+            $table->json('fb_pixels')->nullable();
+            $table->json('google_trackings')->nullable();
 
             $table->timestamps();
         });

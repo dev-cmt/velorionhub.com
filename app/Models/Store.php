@@ -9,11 +9,23 @@ class Store extends Model
     protected $fillable = [
         'name',
         'code',
+        'prefix',
+        'store_type',
         'phone',
         'email',
+        'website',
+        'owner_name',
         'address',
         'logo',
         'status',
+
+        'fb_pixels',
+        'google_trackings',
+    ];
+
+    protected $casts = [
+        'fb_pixels' => 'array',
+        'google_trackings' => 'array',
     ];
 
     // One store has many orders

@@ -63,7 +63,7 @@
                     </div>
                     <div class="card-body">
                         <div class="row">
-                            <div class="col-xl-2">
+                            <div class="col-xl-3">
                                 <nav class="nav nav-tabs flex-column nav-style-4" role="tablist">
                                     <a class="nav-link active" data-bs-toggle="tab" role="tab" aria-current="page" href="#inventory-link" aria-selected="false">
                                         <i class="ri-home-smile-line me-2 align-middle d-inline-block"></i> Inventory
@@ -85,7 +85,7 @@
                                     </a>
                                 </nav>
                             </div>
-                            <div class="col-xl-10">
+                            <div class="col-xl-9">
                                 <div class="tab-content">
                                     <div class="tab-pane show active text-muted" id="inventory-link" role="tabpanel">
                                         <!--Inventory-->
@@ -99,14 +99,24 @@
                                             </div>
 
                                             <div class="col-md-4 mb-1">
-                                                <label for="stock_status" class="form-label">Stock Management <span class="text-danger">*</span></label>
-                                                <select name="stock_status" id="stock_status" class="form-select">
-                                                    <option value="quantity" {{ old('stock_status', $product->stock_status ?? '') == 'quantity' ? 'selected' : '' }}>Quantity</option>
-                                                    <option value="in_stock" {{ old('stock_status', $product->stock_status ?? '') == 'in_stock' ? 'selected' : '' }}>In Stock</option>
-                                                    <option value="out_of_stock" {{ old('stock_status', $product->stock_status ?? '') == 'out_of_stock' ? 'selected' : '' }}>Out Of Stock</option>
-                                                    <option value="upcoming" {{ old('stock_status', $product->stock_status ?? '') == 'upcoming' ? 'selected' : '' }}>Upcoming</option>
-                                                </select>
-                                                @error('stock_status') <div class="text-danger mt-1">{{ $message }}</div> @enderror
+                                                <label for="purchase_price" class="form-label">Regular Price</label>
+                                                <input type="number" class="form-control form-control-sm" id="regular_price" name="regular_price"
+                                                    value="{{ old('regular_price', $product->regular_price ?? '0.00') }}">
+                                                @error('regular_price') <div class="text-danger mt-1">{{ $message }}</div> @enderror
+                                            </div>
+
+                                            <div class="col-md-4 mb-1">
+                                                <label class="form-label">Sale Price <span class="text-danger">*</span></label>
+                                                <input type="number" class="form-control form-control-sm" id="sale_price" name="sale_price"
+                                                    value="{{ old('sale_price', $product->sale_price ?? '0.00') }}" min="0" step="0.01">
+                                                @error('sale_price') <div class="text-danger mt-1">{{ $message }}</div> @enderror
+                                            </div>
+
+                                            <div class="col-md-4 mb-1">
+                                                <label for="purchase_price" class="form-label">Purchase Price</label>
+                                                <input type="number" class="form-control form-control-sm" id="purchase_price" name="purchase_price"
+                                                    value="{{ old('purchase_price', $product->purchase_price ?? '0.00') }}">
+                                                @error('purchase_price') <div class="text-danger mt-1">{{ $message }}</div> @enderror
                                             </div>
 
                                             <div class="col-md-4 mb-1">
@@ -125,24 +135,14 @@
                                             </div>
 
                                             <div class="col-md-4 mb-1">
-                                                <label class="form-label">Sale Price <span class="text-danger">*</span></label>
-                                                <input type="number" class="form-control form-control-sm" id="sale_price" name="sale_price"
-                                                    value="{{ old('sale_price', $product->sale_price ?? '0.00') }}" min="0" step="0.01">
-                                                @error('sale_price') <div class="text-danger mt-1">{{ $message }}</div> @enderror
-                                            </div>
-
-                                            <div class="col-md-4 mb-1">
-                                                <label for="purchase_price" class="form-label">Regular Price</label>
-                                                <input type="number" class="form-control form-control-sm" id="regular_price" name="regular_price"
-                                                    value="{{ old('regular_price', $product->regular_price ?? '0.00') }}">
-                                                @error('regular_price') <div class="text-danger mt-1">{{ $message }}</div> @enderror
-                                            </div>
-
-                                            <div class="col-md-4 mb-1">
-                                                <label for="purchase_price" class="form-label">Purchase Price</label>
-                                                <input type="number" class="form-control form-control-sm" id="purchase_price" name="purchase_price"
-                                                    value="{{ old('purchase_price', $product->purchase_price ?? '0.00') }}">
-                                                @error('purchase_price') <div class="text-danger mt-1">{{ $message }}</div> @enderror
+                                                <label for="stock_status" class="form-label">Stock Management <span class="text-danger">*</span></label>
+                                                <select name="stock_status" id="stock_status" class="form-select">
+                                                    <option value="quantity" {{ old('stock_status', $product->stock_status ?? '') == 'quantity' ? 'selected' : '' }}>Quantity</option>
+                                                    <option value="in_stock" {{ old('stock_status', $product->stock_status ?? '') == 'in_stock' ? 'selected' : '' }}>In Stock</option>
+                                                    <option value="out_of_stock" {{ old('stock_status', $product->stock_status ?? '') == 'out_of_stock' ? 'selected' : '' }}>Out Of Stock</option>
+                                                    <option value="upcoming" {{ old('stock_status', $product->stock_status ?? '') == 'upcoming' ? 'selected' : '' }}>Upcoming</option>
+                                                </select>
+                                                @error('stock_status') <div class="text-danger mt-1">{{ $message }}</div> @enderror
                                             </div>
 
                                             <div class="col-md-4 mb-1">
@@ -564,23 +564,40 @@
                 </div>
 
                 <!-- Product Tag -->
-                <div class="card custom-card">
+                {{-- <div class="card custom-card">
                     <div class="card-header justify-content-between">
                         <div class="card-title">Tags</div>
-                        <a href="#" class="btn btn-primary-light btn-sm"><i class="bi bi-plus-lg"></i> Add New</a>
                     </div>
                     <div class="card-body pt-1">
-                        <label for="tag_id" class="form-label">Tag</label>
-                        <select name="tag_id" id="tag_id" class="form-select searchable" multiple data-placeholder="Select Tags">
-                            <option value="">Select Tag</option>
+                        <label for="tag_ids" class="form-label">Tags</label>
+                        <select name="tag_ids[]" id="tag_ids" class="form-select searchable" multiple data-placeholder="Select Tags">
                             @foreach($tags as $tag)
                                 <option value="{{ $tag->id }}"
-                                    {{ old('tag_id', $product->tag_id ?? '') == $tag->id ? 'selected' : '' }}>
+                                    {{ in_array($tag->id, old('tag_ids', $product->tags->pluck('id')->toArray())) ? 'selected' : '' }}>
                                     {{ $tag->name }}
                                 </option>
                             @endforeach
                         </select>
-                        @error('tag_id') <div class="text-danger mt-1">{{ $message }}</div> @enderror
+                        @error('tag_ids') <div class="text-danger mt-1">{{ $message }}</div> @enderror
+                    </div>
+                </div> --}}
+
+                <!-- Product Stores -->
+                <div class="card custom-card mt-2">
+                    <div class="card-header justify-content-between">
+                        <div class="card-title">Stores</div>
+                    </div>
+                    <div class="card-body pt-1">
+                        <label for="store_ids" class="form-label">Assign Stores</label>
+                        <select name="store_ids[]" id="store_ids" class="form-select searchable" multiple data-placeholder="Select Stores">
+                            @foreach($stores as $store)
+                                <option value="{{ $store->id }}"
+                                    {{ in_array($store->id, old('store_ids', $product->stores->pluck('id')->toArray())) ? 'selected' : '' }}>
+                                    {{ $store->name }}
+                                </option>
+                            @endforeach
+                        </select>
+                        @error('store_ids') <div class="text-danger mt-1">{{ $message }}</div> @enderror
                     </div>
                 </div>
 
@@ -606,9 +623,14 @@
                             <select class="form-select" id="visibility" name="visibility">
                                 @php $vis = old('visibility', $product->visibility ?? 'public'); @endphp
                                 <option value="public" {{ $vis == 'public' ? 'selected' : '' }}>Public</option>
-                                <option value="private" {{ $vis == 'private' ? 'selected' : '' }}>Private</option>
                                 <option value="schedule" {{ $vis == 'schedule' ? 'selected' : '' }}>Schedule</option>
                             </select>
+                        </div>
+                        <div class="mb-1" id="published_at_wrapper" style="display: none;">
+                            <label for="published_at" class="form-label">Publish Date &amp; Time</label>
+                            <input type="datetime-local" class="form-control" id="published_at" name="published_at"
+                                value="{{ old('published_at', optional($product->published_at)->format('Y-m-d\\TH:i')) }}">
+                            @error('published_at') <div class="text-danger mt-1">{{ $message }}</div> @enderror
                         </div>
 
                         <div class="mb-1">
@@ -640,6 +662,14 @@
     <script src="{{asset('backend/libs/summernote/summernote-lite.min.js')}}"></script>
 
     <script>
+        function togglePublishedAt() {
+            const scheduled = $('#visibility').val() === 'schedule';
+            $('#published_at_wrapper').toggle(scheduled);
+            $('#published_at').prop('required', scheduled);
+        }
+        $('#visibility').on('change', togglePublishedAt);
+        togglePublishedAt();
+
         $('.summernote').summernote({
             height: 100,
         });
@@ -760,7 +790,7 @@
                     $.ajax({
                         url: "{{ route('products.checkSku') }}",
                         method: "GET",
-                        data: { 
+                        data: {
                             sku: sku,
                             product_id: "{{ $product->id }}"
                         },

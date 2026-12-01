@@ -43,7 +43,7 @@
                                     value="{{ $settings ? $settings->email : '' }}">
                             </div>
                             <div class="col-md-6 mb-2">
-                                <label for="email2" class="form-label">Email 2</label>
+                                <label for="email2" class="form-label">Alternative Email</label>
                                 <input type="email" name="email2" class="form-control" id="email2"
                                     value="{{ $settings ? $settings->email2 : '' }}">
                             </div>
@@ -53,7 +53,7 @@
                                     value="{{ $settings ? $settings->phone : '' }}">
                             </div>
                             <div class="col-md-6 mb-2">
-                                <label for="phone2" class="form-label">Phone 2</label>
+                                <label for="phone2" class="form-label">Alternative Phone</label>
                                 <input type="number" name="phone2" class="form-control" id="phone2"
                                     value="{{ $settings ? $settings->phone2 : '' }}">
                             </div>
@@ -133,7 +133,7 @@
                                 @if ($settings)
                                     @if ($settings->logo)
                                         <img class="mb-2" src="{{ asset($settings->logo) }}" alt="{{ $settings->logo }}"
-                                            width="50">
+                                            height="50">
                                     @endif
                                 @endif
                                 <input type="file" name="logo" class="form-control">
@@ -149,7 +149,7 @@
                                 @if ($settings)
                                     @if ($settings->favicon)
                                         <img class="mb-2" src="{{ asset($settings->favicon) }}" alt="{{ $settings->favicon }}"
-                                            width="50">
+                                            height="50">
                                     @endif
                                 @endif
                                 <input type="file" name="favicon" class="form-control">
@@ -165,7 +165,7 @@
                                 @if ($settings)
                                     @if ($settings->logo_light)
                                         <img class="mb-2" src="{{ asset($settings->logo_light) }}"
-                                            alt="{{ $settings->logo_light }}" width="50">
+                                            alt="{{ $settings->logo_light }}" height="50">
                                     @endif
                                 @endif
                                 <input type="file" name="logo_light" class="form-control">
@@ -181,7 +181,7 @@
                                 @if ($settings)
                                     @if ($settings->logo_dark)
                                         <img class="mb-2" src="{{ asset($settings->logo_dark) }}"
-                                            alt="{{ $settings->logo_dark }}" width="50">
+                                            alt="{{ $settings->logo_dark }}" height="50">
                                     @endif
                                 @endif
                                 <input type="file" name="logo_dark" class="form-control">

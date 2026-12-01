@@ -36,6 +36,7 @@ class RolePermissionSeeder extends Seeder
             'units',
             'attributes',
             'warranties',
+            'shipping classes',
             'orders',
             'customers',
             'stores',

@@ -23,9 +23,9 @@
                         <i class="icon icon-budget text-main-4"></i>
                         <div class="tf-curs text-cl-7">
                             <select id="currencySelect" class="image-select center style-default type-cur">
-                                <option value="BDT" selected>BDT | ৳</option>
-                                <option value="USD"> USD | $</option>
-                                <option value="EUR"> EUR | €</option>
+                                <option value="BDT" {{ session('currency', 'BDT') === 'BDT' ? 'selected' : '' }}>BDT | ৳</option>
+                                <option value="USD" {{ session('currency', 'BDT') === 'USD' ? 'selected' : '' }}> USD | $</option>
+                                <option value="EUR" {{ session('currency', 'BDT') === 'EUR' ? 'selected' : '' }}> EUR | €</option>
                             </select>
                         </div>
                     </div>
@@ -257,6 +257,14 @@
         // };
 
         const select = document.getElementById("currencySelect");
+        if (!select) return;
+        const refreshCurrencyPicker = () => {
+            if (window.jQuery && window.jQuery.fn.selectpicker) {
+                window.jQuery(select).selectpicker("refresh");
+            }
+        };
+        window.setTimeout(refreshCurrencyPicker, 0);
+
         function updatePrices() {
             const cur = select.value;
             document.querySelectorAll(".cur-price").forEach(el => {
@@ -269,7 +277,26 @@
             });
         }
 
-        select.addEventListener("change", updatePrices);
+        select.addEventListener("change", async function () {
+            refreshCurrencyPicker();
+            updatePrices();
+
+            try {
+                const response = await fetch(@json(route('currency.update')), {
+                    method: "POST",
+                    headers: {
+                        "Content-Type": "application/json",
+                        "X-CSRF-TOKEN": document.querySelector('meta[name="csrf-token"]')?.content || "",
+                        "Accept": "application/json"
+                    },
+                    body: JSON.stringify({ currency: select.value })
+                });
+
+                if (!response.ok) throw new Error("Currency preference could not be saved");
+            } catch (error) {
+                console.error(error);
+            }
+        });
         updatePrices();
     });
 </script>

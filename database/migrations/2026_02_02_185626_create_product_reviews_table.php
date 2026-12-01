@@ -14,6 +14,7 @@ return new class extends Migration
         Schema::create('product_reviews', function (Blueprint $table) {
             $table->id();
             $table->foreignId('product_id')->constrained()->onDelete('cascade'); // links to products
+            $table->foreignId('store_id')->nullable()->constrained('stores')->nullOnDelete();
             $table->unsignedBigInteger('user_id')->nullable(); // reviewer
             $table->string('name')->nullable();
             $table->string('email')->nullable();

@@ -118,6 +118,18 @@ class Product extends Model
         return $this->morphMany(Media::class, 'model');
     }
 
+    public function tags()
+    {
+        return $this->belongsToMany(Tag::class, 'product_tags');
+    }
+
+    public function stores()
+    {
+        return $this->belongsToMany(Store::class, 'product_stores')
+                    ->withPivot('quantity', 'alert_quantity')
+                    ->withTimestamps();
+    }
+
     // Attributes through variant items
     public function attributes()
     {

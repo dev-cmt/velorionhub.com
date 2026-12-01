@@ -23,7 +23,7 @@ class SkipOrderController extends Controller
     public function index()
     {
         $data = AbandonedCart::latest()->paginate(10);
-        return view('backEnd.incomplete-orders.index', compact('data'));
+        return view('backend.orders-skip.index', compact('data'));
     }
 
     public function createOrder(Request $request, $id)

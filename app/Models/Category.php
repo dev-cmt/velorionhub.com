@@ -13,6 +13,7 @@ class Category extends Model
     use HasFactory;
 
     protected $fillable = [
+        'store_ids',
         'parent_id',
         'name',
         'slug',
@@ -21,6 +22,15 @@ class Category extends Model
         'is_home',
         'is_section',
         'is_footer',
+    ];
+
+    protected $casts = [
+        'store_ids' => 'array',
+        'status' => 'boolean',
+        'is_menu' => 'boolean',
+        'is_home' => 'boolean',
+        'is_section' => 'boolean',
+        'is_footer' => 'boolean',
     ];
 
     public function seo(): MorphOne

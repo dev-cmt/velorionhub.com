@@ -1,7 +1,9 @@
 <?php
 
-use App\Http\Controllers\ProfileController;
+use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\Route;
+use Illuminate\Support\Facades\Request;
+use App\Http\Controllers\ProfileController;
 use App\Http\Controllers\CartController;
 use App\Http\Controllers\AdminController;
 use App\Http\Controllers\RoleController;
@@ -13,6 +15,7 @@ use App\Http\Controllers\DeveloperApiController;
 use App\Http\Controllers\BlogController;
 use App\Http\Controllers\ProductController;
 use App\Http\Controllers\StoreController;
+use App\Http\Controllers\ShippingClassController;
 use App\Http\Controllers\CategoryController;
 use App\Http\Controllers\BrandController;
 use App\Http\Controllers\TagController;
@@ -37,12 +40,25 @@ use App\Http\Controllers\PurchaseController;
 use App\Http\Controllers\SkipOrderController;
 use App\Http\Controllers\PageSectionController;
 use App\Http\Controllers\SearchController;
-use Illuminate\Support\Facades\Auth;
+use App\Http\Controllers\Theme\Theme1Controller;
 use Darryldecode\Cart\Facades\CartFacade as Cart;
+use App\Http\Controllers\WebhookController;
 
 Route::get('/sync-permissions', [AdminController::class, 'resyncPermissions'])->name('sync.permissions');
 Route::get('/sitemap.xml', [SitemapController::class, 'index'])->name('sitemap.index');
 
+
+// Public courier callbacks, addressed by the courier slug.
+Route::match(['get', 'post'], '/webhook-{courier:slug}', function (Request $request, \App\Models\Courier $courier) {
+    $webhooks = app(WebhookController::class);
+
+    return match ($courier->slug) {
+        'pathao' => $webhooks->pathaoWebhook(),
+        'steadfast' => $webhooks->steadfastWebhook(),
+        'carrybee' => $webhooks->carryBeeWebhook($request),
+        default => response()->json(['message' => 'Webhook received.']),
+    };
+})->name('couriers.webhook');
 
 
 Route::get('/dd', function () {
@@ -73,7 +89,6 @@ Route::get('/clear-cart', function () {
 });
 
 
-
 Route::get('/cc', function () {
     \Illuminate\Support\Facades\Artisan::call('cache:clear');
     \Illuminate\Support\Facades\Artisan::call('config:clear');
@@ -85,8 +100,13 @@ Route::get('/cc', function () {
 });
 
 
-
-
+Route::post('/currency', function (Request $request) {
+    $currency = $request->validate([
+        'currency' => ['required', 'string', 'in:BDT,USD,EUR'],
+    ])['currency'];
+    session(['currency' => $currency]);
+    return response()->json(['currency' => $currency]);
+})->name('currency.update');
 
 $controller = config("theme.getTheme.controller");
 Route::controller($controller)->group(function () {
@@ -125,7 +145,7 @@ Route::controller($controller)->group(function () {
     Route::get('/order-list', 'orderList')->name('order.list');
     Route::get('/account-edit', 'accountEdit')->name('account.edit');
 });
-Route::get('/search-suggestions', [SearchController::class, 'suggest'])->name('search.suggest');
+Route::get('/search-suggestions', [Theme1Controller::class, 'searchSuggestions'])->name('search.suggest');
 
 // Frontend Cart
 Route::post('/cart/add', [CartController::class, 'addCart'])->name('cart.add');
@@ -169,10 +189,18 @@ Route::middleware('auth')->group(function () {
 
     // Store
     Route::get('/stores', [StoreController::class, 'index'])->name('stores.index');
-    Route::get('/stores/{store}/couriers', [StoreController::class, 'couriers'])->name('stores.couriers');
     Route::post('/stores', [StoreController::class, 'store'])->name('stores.store');
     Route::post('/stores/update', [StoreController::class, 'update'])->name('stores.update');
     Route::delete('/stores/{store}/delete', [StoreController::class, 'destroy'])->name('stores.destroy');
+
+    // Courier (API credentials)
+    Route::get('/stores/{store}/couriers', [StoreController::class, 'couriers'])->name('stores.couriers');
+    Route::post('/stores/couriers/update', [StoreController::class, 'couriersUpdate'])->name('store.couriers.update');
+    Route::post('/generate/courier/token', [StoreController::class, 'generateToken'])->name('generate.courier.token');
+
+    // Marketplace
+    Route::get('/stores/{store}/marketplace', [StoreController::class, 'marketplace'])->name('stores.marketplace');
+    Route::post('/stores/{store}/marketplace', [StoreController::class, 'updateMarketplace'])->name('stores.marketplace.update');
 
     // Categories
     Route::get('/categories', [CategoryController::class, 'index'])->name('categories.index');
@@ -203,6 +231,12 @@ Route::middleware('auth')->group(function () {
     Route::post('/units', [UnitController::class, 'store'])->name('units.store');
     Route::post('/units/update', [UnitController::class, 'update'])->name('units.update');
     Route::delete('/units/{unit}/delete', [UnitController::class, 'destroy'])->name('units.destroy');
+
+    // Shipping classes
+    Route::get('/shipping-classes', [ShippingClassController::class, 'index'])->name('shipping-classes.index');
+    Route::post('/shipping-classes', [ShippingClassController::class, 'store'])->name('shipping-classes.store');
+    Route::put('/shipping-classes/{shippingClass}', [ShippingClassController::class, 'update'])->name('shipping-classes.update');
+    Route::delete('/shipping-classes/{shippingClass}', [ShippingClassController::class, 'destroy'])->name('shipping-classes.destroy');
 
     // Attributes
     Route::get('attributes', [AttributeController::class, 'index'])->name('attributes.index');
@@ -413,23 +447,21 @@ Route::middleware('auth')->group(function () {
     Route::delete('/users/{id}', [UserController::class, 'destroy'])->name('users.destroy');
 
     // Settings
-    Route::get('/settings', [SettingController::class, 'index'])->name('setting.index');
+    Route::get('/general-settings', [SettingController::class, 'index'])->name('setting.index');
     Route::post('/settings-update', [SettingController::class, 'update'])->name('setting.update');
-    Route::get('/website-settings', [SettingController::class, 'webSettings'])->name('website-settings.index');
+
     Route::get('/system-settings', [SettingController::class, 'systemSettings'])->name('system-settings.index');
+    Route::patch('/system-settings/theme', [SettingController::class, 'updateActiveTheme'])->name('system-settings.theme.update');
+    Route::patch('/system-settings/feature', [SettingController::class, 'updateFrontendFeature'])->name('system-settings.feature.update');
+
     Route::get('/financial-settings', [SettingController::class, 'financialSettings'])->name('financial-settings.index');
     Route::get('/other-settings', [SettingController::class, 'otherSettings'])->name('other-settings.index');
 
-    // Courier CRUD (manage couriers list in system settings)
+    Route::get('/couriers', [CourierController::class, 'index'])->name('couriers.index');
     Route::post('/couriers', [CourierController::class, 'store'])->name('couriers.store');
     Route::put('/couriers/{courier}', [CourierController::class, 'update'])->name('couriers.update');
     Route::post('/couriers/{courier}/toggle', [CourierController::class, 'toggleStatus'])->name('couriers.toggle');
     Route::delete('/couriers/{courier}', [CourierController::class, 'destroy'])->name('couriers.destroy');
-
-    // Courier Settings (per-store API credentials)
-    Route::get('/courier-settings', [CourierController::class, 'settingsIndex'])->name('courier-settings.index');
-    Route::post('/courier-settings/update', [CourierController::class, 'settingsUpdate'])->name('courier-settings.update');
-    Route::post('/courier-settings/token', [CourierController::class, 'generateToken'])->name('courier.token.generate');
 
     // SEO settings
     Route::get('/seo-pages',[PageSeoController::class,'index'])->name('settings.seo.index');

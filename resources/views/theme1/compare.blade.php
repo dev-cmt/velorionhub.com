@@ -1,275 +1,164 @@
-<x-frontend-layout title="Home Page" :breadcrumbs="$breadcrumbs" :seotags="$seotags">
-    <!-- Start of Page Header -->
-    <div class="page-header">
+<x-frontend-layout title="Compare" :breadcrumbs="$breadcrumbs" :seotags="$seotags">
+    <!-- Breakcrumbs -->
+    <div class="tf-sp-3 pb-0">
         <div class="container">
-            <h1 class="page-title">Compare</h1>
-        </div>
-    </div>
-    <!-- End of Page Header -->
-
-    <!-- Start of Breadcrumb -->
-    <nav class="breadcrumb-nav mb-2">
-        <div class="container">
-            <ul class="breadcrumb">
-                <li><a href="demo1.html">Home</a></li>
-                <li>Compare</li>
+            <ul class="breakcrumbs">
+                <li>
+                    <a href="{{ route('home') }}" class="body-small link">
+                        Home
+                    </a>
+                </li>
+                <li class="d-flex align-items-center">
+                    <i class="icon icon-arrow-right"></i>
+                </li>
+                <li>
+                    <span class="body-small"> Compare</span>
+                </li>
             </ul>
         </div>
-    </nav>
-    <!-- End of Breadcrumb -->
-
-    <!-- Start of Page Content -->
-    <div class="page-content mb-10 pb-2">
-        <div class="container">
-            <div class="compare-table">
-                <div class="compare-row cols-xl-5 cols-lg-4 cols-md-3 cols-2 compare-products">
-                    <div class="compare-col compare-field">Product</div>
-                    <div class="compare-col compare-product">
-                        <a href="#" class="btn remove-product"><i class="w-icon-times-solid"></i></a>
-                        <div class="product text-center">
-                            <figure class="product-media">
-                                <a href="product-default.html">
-                                    <img src="{{asset($filePath)}}/images/products/elements/1.jpg" alt="Product" width="228"
-                                        height="257" />
-                                </a>
-                                <div class="product-action-vertical">
-                                    <a href="#" class="btn-product-icon btn-cart w-icon-cart"></a>
-                                    <a href="#" class="btn-product-icon btn-wishlist w-icon-heart"></a>
-                                </div>
-                            </figure>
-                            <div class="product-details">
-                                <h3 class="product-name"><a href="product-default.html">Electronics Black Wrist
-                                        Watch</a></h3>
-                            </div>
-                        </div>
-                    </div>
-                    <div class="compare-col compare-product">
-                        <a href="#" class="btn remove-product"><i class="w-icon-times-solid"></i></a>
-                        <div class="product text-center">
-                            <figure class="product-media">
-                                <a href="product-default.html">
-                                    <img src="{{asset($filePath)}}/images/products/elements/2.jpg" alt="Product" width="228"
-                                        height="257" />
-                                </a>
-                                <div class="product-action-vertical">
-                                    <a href="#" class="btn-product-icon btn-cart w-icon-cart"></a>
-                                    <a href="#" class="btn-product-icon btn-wishlist w-icon-heart"></a>
-                                </div>
-                            </figure>
-                            <div class="product-details">
-                                <h3 class="product-name"><a href="product-default.html">Summer Sport Shoes</a>
-                                </h3>
-                            </div>
-                        </div>
-                    </div>
-                    <div class="compare-col compare-product">
-                        <a href="#" class="btn remove-product"><i class="w-icon-times-solid"></i></a>
-                        <div class="product text-center">
-                            <figure class="product-media">
-                                <a href="product-default.html">
-                                    <img src="{{asset($filePath)}}/images/products/elements/3.jpg" alt="Product" width="228"
-                                        height="257" />
-                                </a>
-                                <div class="product-action-vertical">
-                                    <a href="#" class="btn-product-icon btn-cart w-icon-cart"></a>
-                                    <a href="#" class="btn-product-icon btn-wishlist w-icon-heart"></a>
-                                </div>
-                            </figure>
-                            <div class="product-details">
-                                <h3 class="product-name"><a href="product-default.html">Charming Design
-                                        Watch</a></h3>
-                            </div>
-                        </div>
-                    </div>
-                    <div class="compare-col compare-product">
-                        <a href="#" class="btn remove-product"><i class="w-icon-times-solid"></i></a>
-                        <div class="product text-center">
-                            <figure class="product-media">
-                                <a href="product-default.html">
-                                    <img src="{{asset($filePath)}}/images/products/elements/4-1.jpg" alt="Product" width="228"
-                                        height="257" />
-                                </a>
-                                <div class="product-action-vertical">
-                                    <a href="#" class="btn-product-icon btn-cart w-icon-cart"></a>
-                                    <a href="#" class="btn-product-icon btn-wishlist w-icon-heart"></a>
-                                </div>
-                            </figure>
-                            <div class="product-details">
-                                <h3 class="product-name"><a href="product-default.html">Populated Gaming
-                                        Mouse</a></h3>
-                            </div>
-                        </div>
-                    </div>
-                </div>
-                <!-- End of Compare Products -->
-                <div class="compare-row cols-xl-5 cols-lg-4 cols-md-3 cols-2 compare-price">
-                    <div class="compare-col compare-field">Price</div>
-                    <div class="compare-col compare-value">
-                        <div class="product-price">
-                            <span class="new-price">$40.00</span>
-                        </div>
-                    </div>
-                    <div class="compare-col compare-value">
-                        <div class="product-price">
-                            <span class="new-price">$86.00</span>
-                            <span class="old-price">$120.00</span>
-                        </div>
-                    </div>
-                    <div class="compare-col compare-value">
-                        <div class="product-price">
-                            <span class="new-price">$30.00</span>
-                        </div>
-                    </div>
-                    <div class="compare-col compare-value">
-                        <div class="product-price">
-                            <span class="new-price">$236.00</span>
-                        </div>
-                    </div>
-                </div>
-                <!-- End of Compare Price -->
-                <div class="compare-row cols-xl-5 cols-lg-4 cols-md-3 cols-2 compare-availability">
-                    <div class="compare-col compare-field">Availability</div>
-                    <div class="compare-col compare-value">In stock</div>
-                    <div class="compare-col compare-value">In stock</div>
-                    <div class="compare-col compare-value">In stock</div>
-                    <div class="compare-col compare-value">In stock</div>
-                </div>
-                <!-- End of Compare Availability -->
-                <div class="compare-row cols-xl-5 cols-lg-4 cols-md-3 cols-2 compare-description">
-                    <div class="compare-col compare-field">description</div>
-                    <div class="compare-col compare-value">
-                        <ul class="list-style-none list-type-check">
-                            <li>Ultrices eros in cursus turpis massa cursus mattis.</li>
-                            <li>Volutpat ac tincidunt vitae semper quis lectus.</li>
-                            <li>Aliquam id diam maecenas ultricies mi eget mauris.</li>
-                        </ul>
-                    </div>
-                    <div class="compare-col compare-value">
-                        <ul class="list-style-none list-type-check">
-                            <li>Ultrices eros in cursus turpis massa cursus mattis.</li>
-                            <li>Volutpat ac tincidunt vitae semper quis lectus.</li>
-                            <li>Aliquam id diam maecenas ultricies mi eget mauris.</li>
-                        </ul>
-                    </div>
-                    <div class="compare-col compare-value">
-                        <ul class="list-style-none list-type-check">
-                            <li>Ultrices eros in cursus turpis massa cursus mattis.</li>
-                            <li>Volutpat ac tincidunt vitae semper quis lectus.</li>
-                            <li>Aliquam id diam maecenas ultricies mi eget mauris.</li>
-                        </ul>
-                    </div>
-                    <div class="compare-col compare-value">
-                        <ul class="list-style-none list-type-check">
-                            <li>Ultrices eros in cursus turpis massa cursus mattis.</li>
-                            <li>Volutpat ac tincidunt vitae semper quis lectus.</li>
-                            <li>Aliquam id diam maecenas ultricies mi eget mauris.</li>
-                        </ul>
-                    </div>
-                </div>
-                <!-- End of Compare Description -->
-                <div class="compare-row cols-xl-5 cols-lg-4 cols-md-3 cols-2 compare-reviews">
-                    <div class="compare-col compare-field">Ratings &amp; Reviews</div>
-                    <div class="compare-col compare-rating">
-                        <div class="ratings-container">
-                            <div class="ratings-full">
-                                <span class="ratings" style="width: 80%;"></span>
-                                <span class="tooltiptext tooltip-top"></span>
-                            </div>
-                            <a href="#" class="rating-reviews">(3 Reviews)</a>
-                        </div>
-                    </div>
-                    <div class="compare-col compare-rating">
-                        <div class="ratings-container">
-                            <div class="ratings-full">
-                                <span class="ratings" style="width: 100%;"></span>
-                                <span class="tooltiptext tooltip-top"></span>
-                            </div>
-                            <a href="#" class="rating-reviews">(5 Reviews)</a>
-                        </div>
-                    </div>
-                    <div class="compare-col compare-rating">
-                        <div class="ratings-container">
-                            <div class="ratings-full">
-                                <span class="ratings" style="width: 60%;"></span>
-                                <span class="tooltiptext tooltip-top"></span>
-                            </div>
-                            <a href="#" class="rating-reviews">(8 Reviews)</a>
-                        </div>
-                    </div>
-                    <div class="compare-col compare-rating">
-                        <div class="ratings-container">
-                            <div class="ratings-full">
-                                <span class="ratings" style="width: 80%;"></span>
-                                <span class="tooltiptext tooltip-top"></span>
-                            </div>
-                            <a href="#" class="rating-reviews">(3 Reviews)</a>
-                        </div>
-                    </div>
-                </div>
-                <!-- End of Compare Reviews -->
-                <div class="compare-row cols-xl-5 cols-lg-4 cols-md-3 cols-2 compare-category">
-                    <div class="compare-col compare-field">Category</div>
-                    <div class="compare-col compare-value">Watches</div>
-                    <div class="compare-col compare-value">Shoes</div>
-                    <div class="compare-col compare-value">Watches</div>
-                    <div class="compare-col compare-value">Electronics</div>
-                </div>
-                <!-- End of Compare Category -->
-                <div class="compare-row cols-xl-5 cols-lg-4 cols-md-3 cols-2 compare-meta">
-                    <div class="compare-col compare-field">SKU</div>
-                    <div class="compare-col compare-value">MS46891344</div>
-                    <div class="compare-col compare-value">MS46891389</div>
-                    <div class="compare-col compare-value">MS46891349</div>
-                    <div class="compare-col compare-value">MS4689158</div>
-                </div>
-                <!-- End of Compare Meta -->
-                <div class="compare-row cols-xl-5 cols-lg-4 cols-md-3 cols-2 compare-color">
-                    <div class="compare-col compare-field">Color</div>
-                    <div class="compare-col compare-value">
-                        <span class="swatch" style="background-color: #ff0000;" title="Red"></span>
-                        <span class="swatch" style="background-color: #00ff00;" title="Red"></span>
-                        <span class="swatch" style="background-color: #0000ff;" title="Red"></span>
-                        <span class="swatch" style="background-color: #ECEC23;" title="Red"></span>
-                    </div>
-                    <div class="compare-col compare-value">
-                        <span class="swatch" style="background-color: #000000;" title="Red"></span>
-                        <span class="swatch" style="background-color: #C0C0C0;" title="Red"></span>
-                        <span class="swatch" style="background-color: #808080;" title="Red"></span>
-                        <span class="swatch" style="background-color: #0080C0;" title="Red"></span>
-                    </div>
-                    <div class="compare-col compare-value">
-                        <span class="swatch" style="background-color: #000000;" title="Red"></span>
-                        <span class="swatch" style="background-color: #95E8E8;" title="Red"></span>
-                        <span class="swatch" style="background-color: #FA0AF3;" title="Red"></span>
-                        <span class="swatch" style="background-color: #0A4BFA;" title="Red"></span>
-                    </div>
-                    <div class="compare-col compare-value">
-                        <span class="swatch" style="background-color: #000000;" title="Red"></span>
-                        <span class="swatch" style="background-color: #0000A0;" title="Red"></span>
-                        <span class="swatch" style="background-color: #42FDF9;" title="Red"></span>
-                        <span class="swatch" style="background-color: #9BA3A4;" title="Red"></span>
-                    </div>
-                </div>
-                <!-- End of Compare Color -->
-                <div class="compare-row cols-xl-5 cols-lg-4 cols-md-3 cols-2 compare-size">
-                    <div class="compare-col compare-field">Size</div>
-                    <div class="compare-col compare-value">Medium, Small</div>
-                    <div class="compare-col compare-value">Large, Medium</div>
-                    <div class="compare-col compare-value">Small</div>
-                    <div class="compare-col compare-value">Medium</div>
-                </div>
-                <!-- End of Compare Size -->
-                <div class="compare-row cols-xl-5 cols-lg-4 cols-md-3 cols-2 compare-brand">
-                    <div class="compare-col compare-field">Brand</div>
-                    <div class="compare-col compare-value">Apple</div>
-                    <div class="compare-col compare-value">New Balance</div>
-                    <div class="compare-col compare-value">Node Js</div>
-                    <div class="compare-col compare-value">Green Grass</div>
-                </div>
-                <!-- End of Compare Brand -->
-            </div>
-        </div>
-        <!-- End of Compare Table -->
     </div>
-    <!-- End of Page Content -->
+    <!-- /Breakcrumbs -->
+    <!-- Compare -->
+    @php
+        $compare = \Cart::session((Auth::id() ?? session()->getId()) . '_compare')->getContent();
+    @endphp
+    <div class="tf-sp-2">
+        <div class="container">
+            @if($compare->count() > 0)
+            <div class="tf-compare">
+                <table class="tf-table-compare">
+                    <tbody>
+                        <tr class="tf-compare-row row-info">
+                            <td class="tf-compare-col">
+                                <h6 class="fw-semibold">Product Name</h6>
+                            </td>
+                            @foreach($compare as $item)
+                            <td class="tf-compare-col tf-compare-info">
+                                <div class="compare-item_info">
+                                    <a href="{{ $item->attributes->url }}"
+                                        class="text-line-clamp-2 body-md-2 fw-semibold text-secondary link">{{ $item->name }}</a>
+                                    <span class="icon">
+                                        <i class="icon-close remove link cs-pointer" data-id="{{ $item->id }}"></i>
+                                    </span>
+                                </div>
+                            </td>
+                            @endforeach
+                        </tr>
+                        <tr class="tf-compare-row row-image">
+                            <td class="tf-compare-col">
+                                <h6 class="fw-semibold">Image</h6>
+                            </td>
+                            @foreach($compare as $item)
+                            <td class="tf-compare-col tf-compare-image">
+                                <a href="{{ $item->attributes->url }}" class="image">
+                                    <img src="{{ $item->attributes->image }}"
+                                        data-src="{{ $item->attributes->image }}" alt="{{ $item->name }}" class="lazyload">
+                                </a>
+                            </td>
+                            @endforeach
+                        </tr>
+                        <tr class="tf-compare-row">
+                            <td class="tf-compare-col">
+                                <h6 class="fw-semibold">SKU</h6>
+                            </td>
+                            @foreach($compare as $item)
+                            <td class="tf-compare-col"> <span>{{ $item->attributes->sku }}</span></td>
+                            @endforeach
+                        </tr>
+                        <tr class="tf-compare-row">
+                            <td class="tf-compare-col">
+                                <h6 class="fw-semibold">Price</h6>
+                            </td>
+                            @foreach($compare as $item)
+                            <td class="tf-compare-col">
+                                <p class="price-wrap fw-medium flex-nowrap mb-0">
+                                    <span class="new-price price-text fw-medium mb-0">TK {{ number_format($item->price, 2) }}</span>
+                                </p>
+                            </td>
+                            @endforeach
+                        </tr>
+                        <tr class="tf-compare-row">
+                            <td class="tf-compare-col">
+                                <h6 class="fw-semibold">Brand</h6>
+                            </td>
+                            @foreach($compare as $item)
+                            <td class="tf-compare-col"><span>{{ $item->attributes->brand }}</span></td>
+                            @endforeach
+                        </tr>
+                        <tr class="tf-compare-row">
+                            <td class="tf-compare-col">
+                                <h6 class="fw-semibold">Category</h6>
+                            </td>
+                            @foreach($compare as $item)
+                            <td class="tf-compare-col"><span>{{ $item->attributes->category }}</span></td>
+                            @endforeach
+                        </tr>
+                        <tr class="tf-compare-row">
+                            <td class="tf-compare-col">
+                                <h6 class="fw-semibold">Availability</h6>
+                            </td>
+                            @foreach($compare as $item)
+                            <td class="tf-compare-col"><span>{{ $item->attributes->stock }}</span></td>
+                            @endforeach
+                        </tr>
+                        <tr class="tf-compare-row">
+                            <td class="tf-compare-col">
+                                <h6 class="fw-semibold">Add To Cart</h6>
+                            </td>
+                            @foreach($compare as $item)
+                            <td class="tf-compare-col">
+                                @php
+                                    $product = \App\Models\Product::find($item->id);
+                                    $hasVariant = $product && $product->has_variant ? '1' : '0';
+
+                                    $inCart = false;
+                                    $cartItemId = null;
+                                    try {
+                                        $cartItems = \Cart::session(Auth::id() ?? session()->getId())->getContent();
+                                        foreach ($cartItems as $cItem) {
+                                            if (($cItem->attributes->product_id ?? null) == $item->id) {
+                                                $inCart = true;
+                                                $cartItemId = $cItem->id;
+                                                break;
+                                            }
+                                        }
+                                    } catch (\Exception $e) {}
+                                @endphp
+                                <button type="button"
+                                    class="tf-btn btn-gray text-nowrap add-to-cart {{ $inCart ? 'in-cart active' : '' }}"
+                                    data-id="{{ $item->id }}"
+                                    data-name="{{ $item->name }}"
+                                    data-price="{{ $item->price }}"
+                                    data-image="{{ $item->attributes->image }}"
+                                    data-url="{{ $item->attributes->url }}"
+                                    data-has-variant="{{ $hasVariant }}"
+                                    data-product-url="{{ $item->attributes->url }}"
+                                    @if($inCart) data-cart-id="{{ $cartItemId }}" @endif>
+                                    <span class="text-white">{{ $inCart ? 'Remove from Cart' : 'Add To Cart' }}</span>
+                                </button>
+                            </td>
+                            @endforeach
+                        </tr>
+                    </tbody>
+                </table>
+            </div>
+            @else
+            <div class="text-center py-5">
+                <div class="mb-4">
+                    <i class="icon-close" style="font-size: 80px; color: #ccc;"></i>
+                </div>
+                <h3 class="fw-semibold">Your compare list is empty</h3>
+                <p class="text-muted my-3">Add some items to compare properties side by side.</p>
+                <a href="{{ route('shop') }}" class="tf-btn"><span class="text-white">Continue Shopping</span></a>
+            </div>
+            @endif
+        </div>
+    </div>
+    <!-- /Compare -->
+    {{-- Dynamic sections from Page Builder --}}
+    @if(isset($page) && $page && $page->activeSections->isNotEmpty())
+        @foreach($page->activeSections as $section)
+            {!! app(\App\Services\PageBuilder::class)->renderSection($section) !!}
+        @endforeach
+    @endif
 </x-frontend-layout>

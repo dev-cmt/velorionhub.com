@@ -7,6 +7,7 @@ use Illuminate\Database\Seeder;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Str;
 use App\Models\Page;
+use App\Models\Setting;
 use App\Models\ShippingClass;
 use App\Models\Attribute;
 use App\Models\AttributeItem;
@@ -31,6 +32,23 @@ class DefaultSettingSeeder extends Seeder
             ['name' => 'Fragile', 'description' => 'Handle with care', 'inside_rate' => 120.00, 'outside_rate' => 250.00],
         ]);
 
+        Setting::updateOrCreate(
+            ['id' => 1],
+            [
+                'currency_rates' => [
+                    'BDT' => 1,
+                    'USD' => 0.012,
+                    'EUR' => 0.011,
+                    'GBP' => 0.0098,
+                ],
+                'currency_symbols' => [
+                    'BDT' => '৳',
+                    'USD' => '$',
+                    'EUR' => '€',
+                    'GBP' => '£',
+                ],
+            ]
+        );
 
         /**---------------------------------------------------
          * Category

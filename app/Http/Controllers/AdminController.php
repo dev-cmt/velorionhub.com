@@ -4,6 +4,8 @@ namespace App\Http\Controllers;
 
 use App\Models\Order;
 use App\Models\OrderHistory;
+use App\Models\Product;
+use App\Models\Store;
 use App\Models\User;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
@@ -11,16 +13,25 @@ use Spatie\Permission\Models\Permission;
 
 class AdminController extends Controller
 {
-    public function dashboard()
+    public function dashboard(Request $request)
     {
-        $today = now()->toDateString();
+        $today     = now()->toDateString();
+        $yesterday = now()->subDay()->toDateString();
 
         // --- Today's order stats ---
-        $todayOrders        = Order::whereDate('created_at', $today)->where('is_requisition', false);
-        $todayOrderCount    = $todayOrders->count();
-        $todayRevenue       = $todayOrders->sum('total');
-        $todayPaid          = $todayOrders->sum('paid');
-        $todayDue           = $todayOrders->sum('due');
+        $todayOrdersQuery = Order::whereDate('created_at', $today)->where('is_requisition', false);
+        $todayOrderCount  = (clone $todayOrdersQuery)->count();
+        $todayRevenue     = (clone $todayOrdersQuery)->sum('total');
+        $todayPaid        = (clone $todayOrdersQuery)->sum('paid');
+        $todayDue         = (clone $todayOrdersQuery)->sum('due');
+
+        // Today sold - purchase cost
+        $todayOrderIds     = (clone $todayOrdersQuery)->pluck('id');
+        $todayPurchaseCost = \App\Models\OrderItem::whereIn('order_id', $todayOrderIds)
+            ->sum(DB::raw('COALESCE(purchase_price, 0) * COALESCE(quantity, 1)'));
+        $todaySoldMinusPurchase = $todayRevenue - $todayPurchaseCost;
+        $todayExpense     = 0;
+        $todaySellProfit  = $todaySoldMinusPurchase - $todayExpense;
 
         // --- Overall counts by status ---
         $statusLabels = [
@@ -51,6 +62,27 @@ class AdminController extends Controller
         $returnedOrders  = ($orderCounts[11] ?? 0) + ($orderCounts[12] ?? 0);
         $cancelledOrders = $orderCounts[3]  ?? 0;
 
+        // --- Order Summary (today or overall fallback) ---
+        $todayStatusCounts = (clone $todayOrdersQuery)
+            ->selectRaw('status, COUNT(*) as total')
+            ->groupBy('status')
+            ->pluck('total', 'status')
+            ->toArray();
+
+        $summarySourceCounts = !empty($todayStatusCounts) ? $todayStatusCounts : $orderCounts;
+        $summaryTotalOrders  = !empty($todayStatusCounts) ? $todayOrderCount : $totalOrders;
+
+        $onDeliveryCount     = $summarySourceCounts[7]  ?? 0;
+        $deliveredCount      = $summarySourceCounts[8]  ?? 0;
+        $returnCount         = $summarySourceCounts[11] ?? 0;
+        $returnRecvCount     = $summarySourceCounts[12] ?? 0;
+
+        $baseTotalForPct = $summaryTotalOrders > 0 ? $summaryTotalOrders : 1;
+        $onDeliveryPct   = round(($onDeliveryCount / $baseTotalForPct) * 100, 1);
+        $deliveredPct    = round(($deliveredCount  / $baseTotalForPct) * 100, 1);
+        $returnPct       = round(($returnCount     / $baseTotalForPct) * 100, 1);
+        $returnRecvPct   = round(($returnRecvCount / $baseTotalForPct) * 100, 1);
+
         // --- Today's history activity (status changes + updates) ---
         $recentActivities = OrderHistory::with(['user', 'order'])
             ->whereDate('created_at', $today)
@@ -74,13 +106,77 @@ class AdminController extends Controller
             ->where('status', 8)
             ->sum('total');
 
+        // --- Product stats ---
+        $totalProducts  = Product::count();
+        $totalStock     = Product::sum('total_stock') ?: 0;
+        $totalPurchased = Product::sum(DB::raw('COALESCE(purchase_price, 0) * COALESCE(total_stock, 0)')) ?: 0;
+        $totalPrice     = Product::sum(DB::raw('COALESCE(sale_price, 0) * COALESCE(total_stock, 0)')) ?: 0;
+
+        // --- Store report (today) ---
+        $storeReport = Store::withCount(['orders as today_orders_count' => function ($q) use ($today) {
+            $q->whereDate('created_at', $today)->where('is_requisition', false);
+        }])->where('status', true)->get();
+
+        // --- Order Source (today with default buckets) ---
+        $standardSources = ['Direct', 'Incomplete', 'Whatsapp', 'Page', 'Call', 'Instagram'];
+        $dbSources = Order::whereDate('created_at', $today)
+            ->where('is_requisition', false)
+            ->selectRaw('COALESCE(NULLIF(source, ""), "Direct") as source_label, COUNT(*) as total')
+            ->groupBy('source_label')
+            ->pluck('total', 'source_label')
+            ->toArray();
+
+        $sourceList = [];
+        $totalSourceOrders = 0;
+        foreach ($standardSources as $src) {
+            $count = $dbSources[$src] ?? 0;
+            $sourceList[$src] = $count;
+            $totalSourceOrders += $count;
+            unset($dbSources[$src]);
+        }
+        foreach ($dbSources as $src => $count) {
+            $sourceList[$src] = $count;
+            $totalSourceOrders += $count;
+        }
+
+        // --- Hourly Order Report (today vs yesterday) ---
+        $todayHourly = Order::whereDate('created_at', $today)
+            ->where('is_requisition', false)
+            ->selectRaw('HOUR(created_at) as hour, COUNT(*) as total')
+            ->groupBy('hour')
+            ->pluck('total', 'hour')
+            ->toArray();
+
+        $yesterdayHourly = Order::whereDate('created_at', $yesterday)
+            ->where('is_requisition', false)
+            ->selectRaw('HOUR(created_at) as hour, COUNT(*) as total')
+            ->groupBy('hour')
+            ->pluck('total', 'hour')
+            ->toArray();
+
+        // Fill all 24 hours
+        $hourlyData = [];
+        for ($h = 0; $h < 24; $h++) {
+            $hourlyData[$h] = [
+                'today'     => $todayHourly[$h]     ?? 0,
+                'yesterday' => $yesterdayHourly[$h] ?? 0,
+            ];
+        }
+
         $data = compact(
             'todayOrderCount', 'todayRevenue', 'todayPaid', 'todayDue',
+            'todaySoldMinusPurchase', 'todayExpense', 'todaySellProfit',
             'totalOrders', 'pendingOrders', 'deliveredOrders', 'returnedOrders', 'cancelledOrders',
+            'summaryTotalOrders', 'onDeliveryCount', 'deliveredCount', 'returnCount', 'returnRecvCount',
+            'onDeliveryPct', 'deliveredPct', 'returnPct', 'returnRecvPct',
             'orderCounts', 'statusLabels',
             'recentActivities',
             'todayStatusChanges', 'todayCreated', 'todayUpdates',
-            'totalRevenue'
+            'totalRevenue',
+            'totalProducts', 'totalStock', 'totalPurchased', 'totalPrice',
+            'storeReport',
+            'sourceList', 'totalSourceOrders',
+            'hourlyData'
         );
 
         return view('backend.dashboard', compact('data'));
@@ -99,6 +195,7 @@ class AdminController extends Controller
             'units',
             'attributes',
             'warranties',
+            'shipping classes',
             'orders',
             'customers',
             'stores',

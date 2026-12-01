@@ -65,6 +65,7 @@
                                     <option value="frontend" {{ ($settings && $settings->active_theme == 'frontend') ? 'selected' : '' }}>Default Theme</option>
                                     <option value="theme1" {{ ($settings && $settings->active_theme == 'theme1') ? 'selected' : '' }}>Theme 1</option>
                                     <option value="theme2" {{ ($settings && $settings->active_theme == 'theme2') ? 'selected' : '' }}>Theme 2</option>
+                                    <option value="theme3" {{ ($settings && $settings->active_theme == 'theme3') ? 'selected' : '' }}>Theme 3</option>
                                 </select>
                             </div>
                         </div>

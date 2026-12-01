@@ -12,7 +12,13 @@ class ShippingClass extends Model
     protected $fillable = [
         'name',
         'description',
-        'base_rate',
+        'inside_rate',
+        'outside_rate',
         'status',
     ];
+
+    public function products()
+    {
+        return $this->hasMany(ProductShipping::class);
+    }
 }

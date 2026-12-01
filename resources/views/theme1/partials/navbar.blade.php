@@ -1,716 +1,397 @@
-<header class="header">
-    <div class="header-top">
-        <div class="container">
-            <div class="header-left">
-                <p class="welcome-msg">Welcome to Wolmart Store message or remove it!</p>
-            </div>
-            <div class="header-right pr-0">
-                <div class="dropdown">
-                    <a href="#currency">USD</a>
-                    <div class="dropdown-box">
-                        <a href="#USD">USD</a>
-                        <a href="#EUR">EUR</a>
+<div class="oc-bd" id="ocBd"></div>
+<div class="topbar">
+    {{ $settings->shipping_text ?? 'Free Shipping on orders over TK 2000' }}
+    @if(!empty($settings?->phone))
+        | Hotline: <a href="tel:{{ $settings->phone }}" style="color: #fff; text-decoration: underline;">{{ $settings->phone }}</a>
+    @endif
+</div>
+
+<!-- HEADER -->
+<header class="site-header" id="sHdr">
+    <div class="container">
+        <!-- DESKTOP: logo | search (center) | icons -->
+        <div class="hdr-desktop d-none d-md-flex align-items-center w-100">
+            <a style="flex:1;display:flex;align-items:center;" href="{{ route('home') }}">
+                @if($settings && $settings->logo)
+                    <img src="{{ asset($settings->logo) }}" alt="{{ $settings->company_name ?? 'Logo' }}" style="height:60px; max-width: 220px; object-fit: contain;">
+                @else
+                    <img src="{{ asset($filePath . '/images/stitchman-logo.png') }}" alt="Logo" style="height:60px; max-width: 220px; object-fit: contain;">
+                @endif
+            </a>
+            <div class="hdr-search position-relative">
+                <form action="{{ route('shop') }}" method="GET">
+                    <input type="text" placeholder="Search for products" id="liveSearchDesktop" name="search" value="{{ request('search') }}" autocomplete="off" />
+                    <button type="submit"><i class="fa-solid fa-magnifying-glass"></i></button>
+
+                    <!-- Suggestions Dropdown -->
+                    <div class="search-suggestions" id="suggestionsDesktop">
+                        @if(($popularSearches ?? collect())->isNotEmpty())
+                            <div class="p-2 border-bottom">
+                                <h6 class="popular-title mb-2 text-muted small fw-bold">Popular searches</h6>
+                                <div class="tags-container d-flex flex-wrap gap-1">
+                                    @foreach($popularSearches->take(5) as $popTerm)
+                                        <a href="{{ route('shop', ['search' => is_string($popTerm) ? $popTerm : ($popTerm->term ?? '')]) }}" class="search-tag badge bg-light text-dark border">
+                                            {{ is_string($popTerm) ? $popTerm : ($popTerm->term ?? '') }}
+                                        </a>
+                                    @endforeach
+                                </div>
+                            </div>
+                        @endif
+
+                        <!-- Desktop Live Search Results -->
+                        <div id="searchResultDesktop"></div>
                     </div>
-                </div>
-                <!-- End of DropDown Menu -->
-
-                <div class="dropdown">
-                    <a href="#language"><img src="{{asset($filePath)}}/images/flags/eng.png" alt="ENG Flag" width="14"
-                            height="8" class="dropdown-image" /> ENG</a>
-                    <div class="dropdown-box">
-                        <a href="#ENG">
-                            <img src="{{asset($filePath)}}/images/flags/eng.png" alt="ENG Flag" width="14" height="8"
-                                class="dropdown-image" />
-                            ENG
-                        </a>
-                        <a href="#FRA">
-                            <img src="{{asset($filePath)}}/images/flags/fra.png" alt="FRA Flag" width="14" height="8"
-                                class="dropdown-image" />
-                            FRA
-                        </a>
-                    </div>
-                </div>
-                <!-- End of Dropdown Menu -->
-                <span class="divider d-lg-show"></span>
-                <a href="blog.html" class="d-lg-show">Blog</a>
-                <a href="contact-us.html" class="d-lg-show">Contact Us</a>
-                <a href="my-account.html" class="d-lg-show">My Account</a>
-                <a href="{{asset($filePath)}}/ajax/login.html" class="d-lg-show login sign-in"><i
-                        class="w-icon-account"></i>Sign In</a>
-                <span class="delimiter d-lg-show">/</span>
-                <a href="{{asset($filePath)}}/ajax/login.html" class="ml-0 d-lg-show login register">Register</a>
+                </form>
             </div>
-        </div>
-    </div>
-    <!-- End of Header Top -->
-
-    <div class="header-middle">
-        <div class="container">
-            <div class="header-left mr-md-4">
-                <a href="#" class="mobile-menu-toggle  w-icon-hamburger" aria-label="menu-toggle">
-                </a>
-                <a href="{{url('/')}}" class="logo ml-lg-0">
-                    <img src="{{asset($filePath)}}/images/demos/demo2/header-logo.png" alt="logo" width="144"
-                        height="45" />
-                </a>
-                <nav class="main-nav">
-                    <ul class="menu">
-                        <li class="active">
-                            <a href="demo2.html">Home</a>
-                        </li>
-                        <li>
-                            <a href="shop-banner-sidebar.html">Shop</a>
-
-                            <!-- Start of Megamenu -->
-                            <ul class="megamenu">
-                                <li>
-                                    <h4 class="menu-title">Shop Pages</h4>
-                                    <ul>
-                                        <li><a href="shop-banner-sidebar.html">Banner With Sidebar</a></li>
-                                        <li><a href="shop-boxed-banner.html">Boxed Banner</a></li>
-                                        <li><a href="shop-fullwidth-banner.html">Full Width Banner</a></li>
-                                        <li><a href="shop-horizontal-filter.html">Horizontal Filter<span
-                                                    class="tip tip-hot">Hot</span></a></li>
-                                        <li><a href="shop-off-canvas.html">Off Canvas Sidebar<span
-                                                    class="tip tip-new">New</span></a></li>
-                                        <li><a href="shop-infinite-scroll.html">Infinite Ajax Scroll</a></li>
-                                        <li><a href="shop-right-sidebar.html">Right Sidebar</a></li>
-                                        <li><a href="shop-both-sidebar.html">Both Sidebar</a></li>
-                                    </ul>
-                                </li>
-                                <li>
-                                    <h4 class="menu-title">Shop Layouts</h4>
-                                    <ul>
-                                        <li><a href="shop-grid-3cols.html">3 Columns Mode</a></li>
-                                        <li><a href="shop-grid-4cols.html">4 Columns Mode</a></li>
-                                        <li><a href="shop-grid-5cols.html">5 Columns Mode</a></li>
-                                        <li><a href="shop-grid-6cols.html">6 Columns Mode</a></li>
-                                        <li><a href="shop-grid-7cols.html">7 Columns Mode</a></li>
-                                        <li><a href="shop-grid-8cols.html">8 Columns Mode</a></li>
-                                        <li><a href="shop-list.html">List Mode</a></li>
-                                        <li><a href="shop-list-sidebar.html">List Mode With Sidebar</a></li>
-                                    </ul>
-                                </li>
-                                <li>
-                                    <h4 class="menu-title">Product Pages</h4>
-                                    <ul>
-                                        <li><a href="product-variable.html">Variable Product</a></li>
-                                        <li><a href="product-featured.html">Featured &amp; Sale</a></li>
-                                        <li><a href="product-accordion.html">Data In Accordion</a></li>
-                                        <li><a href="product-section.html">Data In Sections</a></li>
-                                        <li><a href="product-swatch.html">Image Swatch</a></li>
-                                        <li><a href="product-extended.html">Extended Info</a>
-                                        </li>
-                                        <li><a href="product-without-sidebar.html">Without Sidebar</a></li>
-                                        <li><a href="product-video.html">360<sup>o</sup> &amp; Video<span
-                                                    class="tip tip-new">New</span></a></li>
-                                    </ul>
-                                </li>
-                                <li>
-                                    <h4 class="menu-title">Product Layouts</h4>
-                                    <ul>
-                                        <li><a href="product-default.html">Default<span
-                                                    class="tip tip-hot">Hot</span></a></li>
-                                        <li><a href="product-vertical.html">Vertical Thumbs</a></li>
-                                        <li><a href="product-grid.html">Grid Images</a></li>
-                                        <li><a href="product-masonry.html">Masonry</a></li>
-                                        <li><a href="product-gallery.html">Gallery</a></li>
-                                        <li><a href="product-sticky-info.html">Sticky Info</a></li>
-                                        <li><a href="product-sticky-thumb.html">Sticky Thumbs</a></li>
-                                        <li><a href="product-sticky-both.html">Sticky Both</a></li>
-                                    </ul>
-                                </li>
-                            </ul>
-                            <!-- End of Megamenu -->
-                        </li>
-                        <li>
-                            <a href="vendor-dokan-store.html">Vendor</a>
-                            <ul>
-                                <li>
-                                    <a href="vendor-dokan-store-list.html">Store Listing</a>
-                                    <ul>
-                                        <li><a href="vendor-dokan-store-list.html">Store listing 1</a></li>
-                                        <li><a href="vendor-wcfm-store-list.html">Store listing 2</a></li>
-                                        <li><a href="vendor-wcmp-store-list.html">Store listing 3</a></li>
-                                        <li><a href="vendor-wc-store-list.html">Store listing 4</a></li>
-                                    </ul>
-                                </li>
-                                <li>
-                                    <a href="vendor-dokan-store.html">Vendor Store</a>
-                                    <ul>
-                                        <li><a href="vendor-dokan-store.html">Vendor Store 1</a></li>
-                                        <li><a href="vendor-wcfm-store-product-grid.html">Vendor Store 2</a>
-                                        </li>
-                                        <li><a href="vendor-wcmp-store-product-grid.html">Vendor Store 3</a>
-                                        </li>
-                                        <li><a href="vendor-wc-store-product-grid.html">Vendor Store 4</a></li>
-                                    </ul>
-                                </li>
-                            </ul>
-                        </li>
-                        <li>
-                            <a href="blog.html">Blog</a>
-                            <ul>
-                                <li><a href="blog.html">Classic</a></li>
-                                <li><a href="blog-listing.html">Listing</a></li>
-                                <li>
-                                    <a href="blog-grid-3cols.html">Grid</a>
-                                    <ul>
-                                        <li><a href="blog-grid-2cols.html">Grid 2 columns</a></li>
-                                        <li><a href="blog-grid-3cols.html">Grid 3 columns</a></li>
-                                        <li><a href="blog-grid-4cols.html">Grid 4 columns</a></li>
-                                        <li><a href="blog-grid-sidebar.html">Grid sidebar</a></li>
-                                    </ul>
-                                </li>
-                                <li>
-                                    <a href="blog-masonry-3cols.html">Masonry</a>
-                                    <ul>
-                                        <li><a href="blog-masonry-2cols.html">Masonry 2 columns</a></li>
-                                        <li><a href="blog-masonry-3cols.html">Masonry 3 columns</a></li>
-                                        <li><a href="blog-masonry-4cols.html">Masonry 4 columns</a></li>
-                                        <li><a href="blog-masonry-sidebar.html">Masonry sidebar</a></li>
-                                    </ul>
-                                </li>
-                                <li>
-                                    <a href="blog-mask-grid.html">Mask</a>
-                                    <ul>
-                                        <li><a href="blog-mask-grid.html">Blog mask grid</a></li>
-                                        <li><a href="blog-mask-masonry.html">Blog mask masonry</a></li>
-                                    </ul>
-                                </li>
-                                <li>
-                                    <a href="post-single.html">Single Post</a>
-                                </li>
-                            </ul>
-                        </li>
-                        <li>
-                            <a href="about-us.html">Pages</a>
-                            <ul>
-
-                                <li><a href="about-us.html">About Us</a></li>
-                                <li><a href="become-a-vendor.html">Become A Vendor</a></li>
-                                <li><a href="contact-us.html">Contact Us</a></li>
-                                <li><a href="faq.html">FAQs</a></li>
-                                <li><a href="error-404.html">Error 404</a></li>
-                                <li><a href="coming-soon.html">Coming Soon</a></li>
-                                <li><a href="wishlist.html">Wishlist</a></li>
-                                <li><a href="cart.html">Cart</a></li>
-                                <li><a href="checkout.html">Checkout</a></li>
-                                <li><a href="my-account.html">My Account</a></li>
-                                <li><a href="compare.html">Compare</a></li>
-                            </ul>
-                        </li>
-                        <li>
-                            <a href="elements.html">Elements</a>
-                            <ul>
-                                <li><a href="element-accordions.html">Accordions</a></li>
-                                <li><a href="element-alerts.html">Alert &amp; Notification</a></li>
-                                <li><a href="element-blog-posts.html">Blog Posts</a></li>
-                                <li><a href="element-buttons.html">Buttons</a></li>
-                                <li><a href="element-cta.html">Call to Action</a></li>
-                                <li><a href="element-icons.html">Icons</a></li>
-                                <li><a href="element-icon-boxes.html">Icon Boxes</a></li>
-                                <li><a href="element-instagrams.html">Instagrams</a></li>
-                                <li><a href="element-categories.html">Product Category</a></li>
-                                <li><a href="element-products.html">Products</a></li>
-                                <li><a href="element-tabs.html">Tabs</a></li>
-                                <li><a href="element-testimonials.html">Testimonials</a></li>
-                                <li><a href="element-titles.html">Titles</a></li>
-                                <li><a href="element-typography.html">Typography</a></li>
-
-                                <li><a href="element-vendors.html">Vendors</a></li>
-                            </ul>
-                        </li>
-                    </ul>
-                </nav>
-            </div>
-            <div class="header-right ml-4">
-                <div class="header-call d-xs-show d-lg-flex align-items-center">
-                    <a href="tel:#" class="w-icon-call"></a>
-                    <div class="call-info d-xl-show">
-                        <h4 class="chat font-weight-normal font-size-md text-normal ls-normal text-light mb-0">
-                            <a href="https://portotheme.com/cdn-cgi/l/email-protection#7556"
-                                class="text-capitalize">Live Chat</a> or :
-                        </h4>
-                        <a href="tel:#" class="phone-number font-weight-bolder ls-50">0(800)123-456</a>
+            <div style="flex:1;display:flex;justify-content:flex-end;">
+                <div class="hdr-icons">
+                    <div class="hdr-icon">
+                        <i class="fa-regular fa-user"></i>
+                        @auth
+                            <a href="{{ route('my.account') }}">
+                                <span>{{ Str::limit(Auth::user()->name, 12) }}</span>
+                            </a>
+                        @else
+                            <a href="#log" data-bs-toggle="modal">
+                                <span>Login</span>
+                            </a>
+                        @endauth
                     </div>
-                </div>
-                <a class="wishlist label-down link d-xs-show" href="{{route('wishlist')}}">
-                    <i class="w-icon-heart"></i>
-                    <span class="wishlist-label d-lg-show">Wishlist</span>
-                </a>
-                <a class="compare label-down link d-xs-show" href="{{route('compare')}}">
-                    <i class="w-icon-compare"></i>
-                    <span class="compare-label d-lg-show">Compare</span>
-                </a>
 
-
-                <div class="dropdown cart-dropdown mr-0 mr-lg-2">
-                    <div class="cart-overlay"></div>
-
-                    <a href="#" class="cart-toggle label-down link">
-                        <i class="w-icon-cart">
-                            <span class="cart-count">{{ Cart::getTotalQuantity() }}</span>
-                        </i>
-                        <span class="cart-label">Cart</span>
+                    @php
+                        $cartCount = 0;
+                        try {
+                            $cartCount = \Cart::session(Auth::id() ?? session()->getId())->getContent()->count();
+                        } catch (\Exception $e) {}
+                    @endphp
+                    <a href="{{ route('checkout') }}" class="hdr-icon" id="dCartIcon" style="position:relative;">
+                        <svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24"
+                            fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"
+                            stroke-linejoin="round"
+                            class="icon icon-tabler icons-tabler-outline icon-tabler-garden-cart">
+                            <path stroke="none" d="M0 0h24v24H0z" fill="none" />
+                            <path d="M15 17.5a2.5 2.5 0 1 0 5 0a2.5 2.5 0 1 0 -5 0" />
+                            <path d="M6 8v11a1 1 0 0 0 1.806 .591l3.694 -5.091v.055" />
+                            <path d="M6 8h15l-3.5 7l-7.1 -.747a4 4 0 0 1 -3.296 -2.493l-2.853 -7.13a1 1 0 0 0 -.928 -.63h-1.323" />
+                        </svg>
+                        <div class="cart-dot">{{ $cartCount }}</div>
                     </a>
-
-                    <div class="dropdown-box">
-
-                        {{-- PRODUCTS --}}
-                        <div class="products" id="mini-cart-products">
-                            {{-- AJAX items will be injected here --}}
-                        </div>
-
-                        {{-- SUBTOTAL --}}
-                        <div class="cart-total">
-                            <label>Subtotal:</label>
-                            <span class="price" id="mini-cart-subtotal">$0.00</span>
-                        </div>
-
-                        <div class="cart-action">
-                            <a href="{{ route('cart') }}" class="btn btn-dark btn-outline btn-rounded">View Cart</a>
-                            <a href="{{ route('checkout') }}" class="btn btn-primary btn-rounded">Checkout</a>
-                        </div>
+                    <div class="hdr-icon" id="dMenuBtn">
+                        <i class="fa-solid fa-bars" style="font-size:20px;"></i>
                     </div>
                 </div>
-
             </div>
         </div>
-    </div>
-    <!-- End of Header Middle -->
 
-    <div class="header-bottom sticky-content fix-top sticky-header">
-        <div class="container">
-            <div class="inner-wrap">
-                <div class="header-left flex-1">
-                    <div class="dropdown category-dropdown has-border" data-visible="true">
-                        <a href="#" class="category-toggle" role="button" data-toggle="dropdown"
-                            aria-haspopup="true" aria-expanded="true" data-display="static"
-                            title="Browse Categories">
-                            <i class="w-icon-category"></i>
-                            <span>Browse Categories</span>
-                        </a>
-
-                        <div class="dropdown-box">
-                            <ul class="menu vertical-menu category-menu">
-                                <li>
-                                    <a href="shop-fullwidth-banner.html">
-                                        <i class="w-icon-tshirt2"></i>Fashion
-                                    </a>
-                                    <ul class="megamenu">
-                                        <li>
-                                            <h4 class="menu-title">Women</h4>
-                                            <hr class="divider">
-                                            <ul>
-                                                <li><a href="shop-fullwidth-banner.html">New Arrivals</a>
-                                                </li>
-                                                <li><a href="shop-fullwidth-banner.html">Best Sellers</a>
-                                                </li>
-                                                <li><a href="shop-fullwidth-banner.html">Trending</a></li>
-                                                <li><a href="shop-fullwidth-banner.html">Clothing</a></li>
-                                                <li><a href="shop-fullwidth-banner.html">Shoes</a></li>
-                                                <li><a href="shop-fullwidth-banner.html">Bags</a></li>
-                                                <li><a href="shop-fullwidth-banner.html">Accessories</a>
-                                                </li>
-                                                <li><a href="shop-fullwidth-banner.html">Jewlery &
-                                                        Watches</a></li>
-                                            </ul>
-                                        </li>
-                                        <li>
-                                            <h4 class="menu-title">Men</h4>
-                                            <hr class="divider">
-                                            <ul>
-                                                <li><a href="shop-fullwidth-banner.html">New Arrivals</a>
-                                                </li>
-                                                <li><a href="shop-fullwidth-banner.html">Best Sellers</a>
-                                                </li>
-                                                <li><a href="shop-fullwidth-banner.html">Trending</a></li>
-                                                <li><a href="shop-fullwidth-banner.html">Clothing</a></li>
-                                                <li><a href="shop-fullwidth-banner.html">Shoes</a></li>
-                                                <li><a href="shop-fullwidth-banner.html">Bags</a></li>
-                                                <li><a href="shop-fullwidth-banner.html">Accessories</a>
-                                                </li>
-                                                <li><a href="shop-fullwidth-banner.html">Jewlery &
-                                                        Watches</a></li>
-                                            </ul>
-                                        </li>
-                                        <li>
-                                            <div class="banner-fixed menu-banner menu-banner2">
-                                                <figure>
-                                                    <img src="{{asset($filePath)}}/images/menu/banner-2.jpg"
-                                                        alt="Menu Banner" width="235" height="347" />
-                                                </figure>
-                                                <div class="banner-content">
-                                                    <div class="banner-price-info mb-1 ls-normal">Get up to
-                                                        <strong
-                                                            class="text-primary text-uppercase">20%Off</strong>
-                                                    </div>
-                                                    <h3 class="banner-title ls-normal">Hot Sales</h3>
-                                                    <a href="shop-banner-sidebar.html"
-                                                        class="btn btn-dark btn-sm btn-link btn-slide-right btn-icon-right">
-                                                        Shop Now<i class="w-icon-long-arrow-right"></i>
-                                                    </a>
-                                                </div>
-                                            </div>
-                                        </li>
-                                    </ul>
-                                </li>
-                                <li>
-                                    <a href="shop-fullwidth-banner.html">
-                                        <i class="w-icon-home"></i>Home & Garden
-                                    </a>
-                                    <ul class="megamenu">
-                                        <li>
-                                            <h4 class="menu-title">Bedroom</h4>
-                                            <hr class="divider">
-                                            <ul>
-                                                <li><a href="shop-fullwidth-banner.html">Beds, Frames &
-                                                        Bases</a></li>
-                                                <li><a href="shop-fullwidth-banner.html">Dressers</a></li>
-                                                <li><a href="shop-fullwidth-banner.html">Nightstands</a>
-                                                </li>
-                                                <li><a href="shop-fullwidth-banner.html">Kid's Beds &
-                                                        Headboards</a></li>
-                                                <li><a href="shop-fullwidth-banner.html">Armoires</a></li>
-                                            </ul>
-
-                                            <h4 class="menu-title mt-1">Living Room</h4>
-                                            <hr class="divider">
-                                            <ul>
-                                                <li><a href="shop-fullwidth-banner.html">Coffee Tables</a>
-                                                </li>
-                                                <li><a href="shop-fullwidth-banner.html">Chairs</a></li>
-                                                <li><a href="shop-fullwidth-banner.html">Tables</a></li>
-                                                <li><a href="shop-fullwidth-banner.html">Futons & Sofa
-                                                        Beds</a></li>
-                                                <li><a href="shop-fullwidth-banner.html">Cabinets &
-                                                        Chests</a></li>
-                                            </ul>
-                                        </li>
-                                        <li>
-                                            <h4 class="menu-title">Office</h4>
-                                            <hr class="divider">
-                                            <ul>
-                                                <li><a href="shop-fullwidth-banner.html">Office Chairs</a>
-                                                </li>
-                                                <li><a href="shop-fullwidth-banner.html">Desks</a></li>
-                                                <li><a href="shop-fullwidth-banner.html">Bookcases</a></li>
-                                                <li><a href="shop-fullwidth-banner.html">File Cabinets</a>
-                                                </li>
-                                                <li><a href="shop-fullwidth-banner.html">Breakroom
-                                                        Tables</a></li>
-                                            </ul>
-
-                                            <h4 class="menu-title mt-1">Kitchen & Dining</h4>
-                                            <hr class="divider">
-                                            <ul>
-                                                <li><a href="shop-fullwidth-banner.html">Dining Sets</a>
-                                                </li>
-                                                <li><a href="shop-fullwidth-banner.html">Kitchen Storage
-                                                        Cabinets</a></li>
-                                                <li><a href="shop-fullwidth-banner.html">Bashers Racks</a>
-                                                </li>
-                                                <li><a href="shop-fullwidth-banner.html">Dining Chairs</a>
-                                                </li>
-                                                <li><a href="shop-fullwidth-banner.html">Dining Room
-                                                        Tables</a></li>
-                                                <li><a href="shop-fullwidth-banner.html">Bar Stools</a></li>
-                                            </ul>
-                                        </li>
-                                        <li>
-                                            <div class="menu-banner banner-fixed menu-banner3">
-                                                <figure>
-                                                    <img src="{{asset($filePath)}}/images/menu/banner-3.jpg"
-                                                        alt="Menu Banner" width="235" height="461" />
-                                                </figure>
-                                                <div class="banner-content">
-                                                    <h4
-                                                        class="banner-subtitle font-weight-normal text-white mb-1">
-                                                        Restroom</h4>
-                                                    <h3
-                                                        class="banner-title font-weight-bolder text-white ls-normal">
-                                                        Furniture Sale</h3>
-                                                    <div
-                                                        class="banner-price-info text-white font-weight-normal ls-25">
-                                                        Up to <span
-                                                            class="text-secondary text-uppercase font-weight-bold">25%
-                                                            Off</span></div>
-                                                    <a href="shop-banner-sidebar.html"
-                                                        class="btn btn-white btn-link btn-sm btn-slide-right btn-icon-right">
-                                                        Shop Now<i class="w-icon-long-arrow-right"></i>
-                                                    </a>
-                                                </div>
-                                            </div>
-                                        </li>
-                                    </ul>
-                                </li>
-                                <li>
-                                    <a href="shop-fullwidth-banner.html">
-                                        <i class="w-icon-electronics"></i>Electronics
-                                    </a>
-                                    <ul class="megamenu">
-                                        <li>
-                                            <h4 class="menu-title">Laptops &amp; Computers</h4>
-                                            <hr class="divider">
-                                            <ul>
-                                                <li><a href="shop-fullwidth-banner.html">Desktop
-                                                        Computers</a></li>
-                                                <li><a href="shop-fullwidth-banner.html">Monitors</a></li>
-                                                <li><a href="shop-fullwidth-banner.html">Laptops</a></li>
-                                                <li><a href="shop-fullwidth-banner.html">Hard Drives &amp;
-                                                        Storage</a></li>
-                                                <li><a href="shop-fullwidth-banner.html">Computer
-                                                        Accessories</a></li>
-                                            </ul>
-
-                                            <h4 class="menu-title mt-1">TV &amp; Video</h4>
-                                            <hr class="divider">
-                                            <ul>
-                                                <li><a href="shop-fullwidth-banner.html">TVs</a></li>
-                                                <li><a href="shop-fullwidth-banner.html">Home Audio
-                                                        Speakers</a></li>
-                                                <li><a href="shop-fullwidth-banner.html">Projectors</a></li>
-                                                <li><a href="shop-fullwidth-banner.html">Media Streaming
-                                                        Devices</a></li>
-                                            </ul>
-                                        </li>
-                                        <li>
-                                            <h4 class="menu-title">Digital Cameras</h4>
-                                            <hr class="divider">
-                                            <ul>
-                                                <li><a href="shop-fullwidth-banner.html">Digital SLR
-                                                        Cameras</a></li>
-                                                <li><a href="shop-fullwidth-banner.html">Sports & Action
-                                                        Cameras</a></li>
-                                                <li><a href="shop-fullwidth-banner.html">Camera Lenses</a>
-                                                </li>
-                                                <li><a href="shop-fullwidth-banner.html">Photo Printer</a>
-                                                </li>
-                                                <li><a href="shop-fullwidth-banner.html">Digital Memory
-                                                        Cards</a></li>
-                                            </ul>
-
-                                            <h4 class="menu-title mt-1">Cell Phones</h4>
-                                            <hr class="divider">
-                                            <ul>
-                                                <li><a href="shop-fullwidth-banner.html">Carrier Phones</a>
-                                                </li>
-                                                <li><a href="shop-fullwidth-banner.html">Unlocked Phones</a>
-                                                </li>
-                                                <li><a href="shop-fullwidth-banner.html">Phone & Cellphone
-                                                        Cases</a></li>
-                                                <li><a href="shop-fullwidth-banner.html">Cellphone
-                                                        Chargers</a></li>
-                                            </ul>
-                                        </li>
-                                        <li>
-                                            <div class="menu-banner banner-fixed menu-banner4">
-                                                <figure>
-                                                    <img src="{{asset($filePath)}}/images/menu/banner-4.jpg"
-                                                        alt="Menu Banner" width="235" height="433" />
-                                                </figure>
-                                                <div class="banner-content">
-                                                    <h4 class="banner-subtitle font-weight-normal">Deals Of The
-                                                        Week</h4>
-                                                    <h3 class="banner-title text-white">Save On Smart EarPhone
-                                                    </h3>
-                                                    <div
-                                                        class="banner-price-info text-secondary font-weight-bolder text-uppercase text-secondary">
-                                                        20% Off</div>
-                                                    <a href="shop-banner-sidebar.html"
-                                                        class="btn btn-white btn-outline btn-sm btn-rounded">Shop
-                                                        Now</a>
-                                                </div>
-                                            </div>
-                                        </li>
-                                    </ul>
-                                </li>
-                                <li>
-                                    <a href="shop-fullwidth-banner.html">
-                                        <i class="w-icon-furniture"></i>Furniture
-                                    </a>
-                                    <ul class="megamenu type2">
-                                        <li class="row">
-                                            <div class="col-md-3 col-lg-3 col-6">
-                                                <h4 class="menu-title">Furniture</h4>
-                                                <hr class="divider" />
-                                                <ul>
-                                                    <li><a href="shop-fullwidth-banner.html">Sofas &
-                                                            Couches</a>
-                                                    </li>
-                                                    <li><a href="shop-fullwidth-banner.html">Armchairs</a></li>
-                                                    <li><a href="shop-fullwidth-banner.html">Bed Frames</a>
-                                                    </li>
-                                                    <li><a href="shop-fullwidth-banner.html">Beside Tables</a>
-                                                    </li>
-                                                    <li><a href="shop-fullwidth-banner.html">Dressing
-                                                            Tables</a>
-                                                    </li>
-                                                </ul>
-                                            </div>
-                                            <div class="col-md-3 col-lg-3 col-6">
-                                                <h4 class="menu-title">Lighting</h4>
-                                                <hr class="divider" />
-                                                <ul>
-                                                    <li><a href="shop-fullwidth-banner.html">Light Bulbs</a>
-                                                    </li>
-                                                    <li><a href="shop-fullwidth-banner.html">Lamps</a></li>
-                                                    <li><a href="shop-fullwidth-banner.html">Celling Lights</a>
-                                                    </li>
-                                                    <li><a href="shop-fullwidth-banner.html">Wall Lights</a>
-                                                    </li>
-                                                    <li><a href="shop-fullwidth-banner.html">Bathroom
-                                                            Lighting</a></li>
-                                                </ul>
-                                            </div>
-                                            <div class="col-md-3 col-lg-3 col-6">
-                                                <h4 class="menu-title">Home Accessories</h4>
-                                                <hr class="divider" />
-                                                <ul>
-                                                    <li><a href="shop-fullwidth-banner.html">Decorative
-                                                            Accessories</a></li>
-                                                    <li><a href="shop-fullwidth-banner.html">Candals &
-                                                            Holders</a></li>
-                                                    <li><a href="shop-fullwidth-banner.html">Home Fragrance</a>
-                                                    </li>
-                                                    <li><a href="shop-fullwidth-banner.html">Mirrors</a></li>
-                                                    <li><a href="shop-fullwidth-banner.html">Clocks</a></li>
-                                                </ul>
-                                            </div>
-                                            <div class="col-md-3 col-lg-3 col-6">
-                                                <h4 class="menu-title">Garden & Outdoors</h4>
-                                                <hr class="divider" />
-                                                <ul>
-                                                    <li><a href="shop-fullwidth-banner.html">Garden
-                                                            Furniture</a></li>
-                                                    <li><a href="shop-fullwidth-banner.html">Lawn Mowers</a>
-                                                    </li>
-                                                    <li><a href="shop-fullwidth-banner.html">Pressure
-                                                            Washers</a></li>
-                                                    <li><a href="shop-fullwidth-banner.html">All Garden
-                                                            Tools</a></li>
-                                                    <li><a href="shop-fullwidth-banner.html">Outdoor Dining</a>
-                                                    </li>
-                                                </ul>
-                                            </div>
-                                        </li>
-                                        <li class="row">
-                                            <div class="col-6">
-                                                <div class="banner banner-fixed menu-banner5 br-xs">
-                                                    <figure>
-                                                        <img src="{{asset($filePath)}}/images/menu/banner-5.jpg"
-                                                            alt="Banner" width="410" height="123"
-                                                            style="background-color: #D2D2D2;" />
-                                                    </figure>
-                                                    <div class="banner-content text-right y-50">
-                                                        <h4
-                                                            class="banner-subtitle font-weight-normal text-default text-capitalize">
-                                                            New Arrivals</h4>
-                                                        <h3
-                                                            class="banner-title font-weight-bolder text-capitalize ls-normal">
-                                                            Amazing Sofa</h3>
-                                                        <div
-                                                            class="banner-price-info font-weight-normal ls-normal">
-                                                            Starting at <strong>$125.00</strong></div>
-                                                    </div>
-                                                </div>
-                                            </div>
-                                            <div class="col-6">
-                                                <div class="banner banner-fixed menu-banner5 br-xs">
-                                                    <figure>
-                                                        <img src="{{asset($filePath)}}/images/menu/banner-6.jpg"
-                                                            alt="Banner" width="410" height="123"
-                                                            style="background-color: #9F9888;" />
-                                                    </figure>
-                                                    <div class="banner-content y-50">
-                                                        <h4
-                                                            class="banner-subtitle font-weight-normal text-white text-capitalize">
-                                                            Best Seller</h4>
-                                                        <h3
-                                                            class="banner-title font-weight-bolder text-capitalize text-white ls-normal">
-                                                            Chair &amp; Lamp</h3>
-                                                        <div
-                                                            class="banner-price-info font-weight-normal ls-normal text-white">
-                                                            From <strong>$165.00</strong></div>
-                                                    </div>
-                                                </div>
-                                            </div>
-                                        </li>
-                                    </ul>
-                                </li>
-                                <li>
-                                    <a href="shop-fullwidth-banner.html">
-                                        <i class="w-icon-heartbeat"></i>Healthy & Beauty
-                                    </a>
-                                </li>
-                                <li>
-                                    <a href="shop-fullwidth-banner.html">
-                                        <i class="w-icon-gift"></i>Gift Ideas
-                                    </a>
-                                </li>
-                                <li>
-                                    <a href="shop-fullwidth-banner.html">
-                                        <i class="w-icon-gamepad"></i>Toy & Games
-                                    </a>
-                                </li>
-                                <li>
-                                    <a href="shop-fullwidth-banner.html">
-                                        <i class="w-icon-ice-cream"></i>Cooking
-                                    </a>
-                                </li>
-                                <li>
-                                    <a href="shop-fullwidth-banner.html">
-                                        <i class="w-icon-ios"></i>Smart Phones
-                                    </a>
-                                </li>
-                                <li>
-                                    <a href="shop-fullwidth-banner.html">
-                                        <i class="w-icon-camera"></i>Cameras & Photo
-                                    </a>
-                                </li>
-                                <li>
-                                    <a href="shop-fullwidth-banner.html">
-                                        <i class="w-icon-ruby"></i>Accessories
-                                    </a>
-                                </li>
-                                <li>
-                                    <a href="shop-banner-sidebar.html"
-                                        class="font-weight-bold text-primary text-uppercase ls-25">
-                                        View All Categories<i class="w-icon-angle-right"></i>
-                                    </a>
-                                </li>
-                            </ul>
-                        </div>
-                    </div>
-                    <form method="get" action="#"
-                        class="header-search hs-expanded hs-round d-none d-md-flex input-wrapper mr-4 ml-4">
-                        <div class="select-box">
-                            <select id="category" name="category">
-                                <option value="">All Categories</option>
-                                <option value="4">Fashion</option>
-                                <option value="5">Furniture</option>
-                                <option value="6">Shoes</option>
-                                <option value="7">Sports</option>
-                                <option value="8">Games</option>
-                                <option value="9">Computers</option>
-                                <option value="10">Electronics</option>
-                                <option value="11">Kitchen</option>
-                                <option value="12">Clothing</option>
-                            </select>
-                        </div>
-                        <input type="text" class="form-control" name="search" id="search"
-                            placeholder="Search in..." required />
-                        <button class="btn btn-search" type="submit"><i class="w-icon-search"></i>
-                        </button>
-                    </form>
+        <!-- MOBILE: hamburger | logo (center) | search + cart -->
+        <div class="hdr-mobile d-flex d-md-none align-items-center w-100">
+            <div style="flex: 1; display: flex; justify-content: flex-start; align-items: center;">
+                <div class="hdr-icon" id="catMenuPanelBtn">
+                    <i class="fa-solid fa-bars" style="font-size:1.3rem;"></i>
                 </div>
-                <div class="header-right pr-0 ml-4">
-                    <a href="#" class="d-xl-show mr-6"><i class="w-icon-map-marker mr-1"></i>Track
-                        Order</a>
-                    <a href="#"><i class="w-icon-sale"></i>Daily Deals</a>
+            </div>
+            <a style="flex: 0 0 auto; display: flex; justify-content: center; align-items: center;" href="{{ route('home') }}">
+                @if($settings && $settings->logo)
+                    <img src="{{ asset($settings->logo) }}" alt="{{ $settings->company_name ?? 'Logo' }}" style="height:55px; max-width: 170px; object-fit: contain;">
+                @else
+                    <img src="{{ asset($filePath . '/images/stitchman-logo.png') }}" alt="Logo" style="height:55px; max-width: 170px; object-fit: contain;">
+                @endif
+            </a>
+            <div style="flex: 1; display: flex; justify-content: flex-end; align-items: center;">
+                <div class="hdr-icons" style="gap:14px;">
+                    <div class="hdr-icon" id="mobSBtn">
+                        <i class="fa-solid fa-magnifying-glass" style="font-size:1.2rem;"></i>
+                    </div>
+                    <a href="{{ route('checkout') }}" class="hdr-icon" id="mobCartBtn" style="position:relative;">
+                        <svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24"
+                            fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"
+                            stroke-linejoin="round"
+                            class="icon icon-tabler icons-tabler-outline icon-tabler-garden-cart">
+                            <path stroke="none" d="M0 0h24v24H0z" fill="none" />
+                            <path d="M15 17.5a2.5 2.5 0 1 0 5 0a2.5 2.5 0 1 0 -5 0" />
+                            <path d="M6 8v11a1 1 0 0 0 1.806 .591l3.694 -5.091v.055" />
+                            <path d="M6 8h15l-3.5 7l-7.1 -.747a4 4 0 0 1 -3.296 -2.493l-2.853 -7.13a1 1 0 0 0 -.928 -.63h-1.323" />
+                        </svg>
+                        <div class="cart-dot">{{ $cartCount }}</div>
+                    </a>
                 </div>
             </div>
         </div>
     </div>
 </header>
+
+<!-- MAIN NAV -->
+<nav class="main-nav d-none d-md-flex" id="mNav">
+    <div class="container inner">
+        <button class="cat-btn" id="catPanelBtn"><i class="fa-solid fa-bars"></i> Shop by Categories</button>
+        <ul class="nav-links">
+            <li><a href="{{ route('home') }}" class="{{ request()->routeIs('home') ? 'active' : '' }}">Home</a></li>
+            <li><a href="{{ route('shop') }}" class="{{ request()->routeIs('shop') ? 'active' : '' }}">Shop</a></li>
+            @foreach (($categories ?? collect())->take(5) as $category)
+                <li><a href="{{ route('shop', ['category' => $category->slug]) }}">{{ $category->name }}</a></li>
+            @endforeach
+            <li class="nav-drop">
+                <a href="#">Shopping Cart</a>
+                <div class="drop-menu">
+                    <a href="{{ route('cart') }}">View Cart</a>
+                    <a href="{{ route('checkout') }}">Checkout</a>
+                    <a href="{{ route('track.order') }}">Track Order</a>
+                </div>
+            </li>
+            <li><a href="{{ route('contacts') }}">Contact Us</a></li>
+        </ul>
+    </div>
+</nav>
+
+<!-- CATEGORIES OFFCANVAS -->
+<aside class="oc-panel" id="catPanel">
+    <div class="oc-hd">
+        <div class="oc-ttl"><i class="fa-solid fa-list-ul"></i> Categories</div>
+        <button class="oc-x" id="ocXCat"><i class="fa-solid fa-xmark"></i></button>
+    </div>
+    <div class="oc-body">
+        @foreach (($categories ?? collect()) as $category)
+            <a class="oc-item" href="{{ route('shop', ['category' => $category->slug]) }}">
+                {{ $category->name }}<span class="ct"> {{ $category->product()->count() }}</span>
+            </a>
+        @endforeach
+    </div>
+</aside>
+
+<!-- CATEGORIES & MENU OFFCANVAS -->
+<aside class="oc-panel" id="catMenuPanel">
+    <div class="oc-hd d-flex align-items-center justify-content-between border-bottom">
+        <ul class="nav nav-tabs border-0" id="mobileTab" role="tablist">
+            <li class="nav-item" role="presentation">
+                <button class="nav-link active" id="nav-tab" data-bs-toggle="tab" data-bs-target="#panelNav"
+                    type="button" role="tab" aria-controls="panelNav" aria-selected="true">
+                    <i class="fa-solid fa-bars"></i> Menu
+                </button>
+            </li>
+            <li class="nav-item" role="presentation">
+                <button class="nav-link" id="cat-tab" data-bs-toggle="tab" data-bs-target="#panelCat" type="button"
+                    role="tab" aria-controls="panelCat" aria-selected="false">
+                    Categories +
+                </button>
+            </li>
+        </ul>
+        <button type="button" class="oc-x btn border-0 p-0" id="ocXMenu"><i class="fa-solid fa-xmark fs-5"></i></button>
+    </div>
+
+    <div class="oc-body">
+        <div class="tab-content" id="mobileTabContent">
+            <!-- Menu Panel -->
+            <div class="tab-pane fade show active" id="panelNav" role="tabpanel" aria-labelledby="nav-tab">
+                <a href="{{ route('home') }}" class="oc-menu-item {{ request()->routeIs('home') ? 'active' : '' }}">Home</a>
+                <a href="{{ route('shop') }}" class="oc-menu-item {{ request()->routeIs('shop') ? 'active' : '' }}">Shop</a>
+                @foreach (($categories ?? collect())->take(6) as $category)
+                    <a href="{{ route('shop', ['category' => $category->slug]) }}" class="oc-menu-item">
+                        {{ $category->name }}
+                    </a>
+                @endforeach
+                <div class="oc-menu-dropdown">
+                    <button class="oc-menu-dropdown-toggle">
+                        Shopping Cart <i class="fa-solid fa-plus ms-auto toggle-icon"></i>
+                    </button>
+                    <div class="oc-menu-dropdown-content">
+                        <a href="{{ route('cart') }}">View Cart</a>
+                        <a href="{{ route('checkout') }}">Checkout</a>
+                        <a href="{{ route('track.order') }}">Track Order</a>
+                    </div>
+                </div>
+                <a href="{{ route('contacts') }}" class="oc-menu-item">Contact Us</a>
+                @auth
+                    <a href="{{ route('my.account') }}" class="oc-menu-item"><i class="fa-regular fa-user me-2"></i>My Account</a>
+                @else
+                    <a href="#log" data-bs-toggle="modal" class="oc-menu-item"><i class="fa-regular fa-user me-2"></i>Login / Register</a>
+                @endauth
+            </div>
+            <!-- Categories Panel -->
+            <div class="tab-pane fade" id="panelCat" role="tabpanel" aria-labelledby="cat-tab">
+                @foreach (($categories ?? collect()) as $category)
+                    <a href="{{ route('shop', ['category' => $category->slug]) }}" class="oc-item">
+                        {{ $category->name }}<span class="ct"> {{ $category->product()->count() }}</span>
+                    </a>
+                @endforeach
+            </div>
+        </div>
+    </div>
+</aside>
+
+<!-- MOBILE SEARCH PANEL -->
+<div class="s-panel" id="sPanel" aria-label="Search">
+    <form action="{{ route('shop') }}" method="GET">
+        <div class="s-hd">
+            <h6>Search Products</h6>
+            <button type="button" class="oc-x" id="sPanelX"><i class="fa-solid fa-xmark"></i></button>
+        </div>
+        <div class="s-in">
+            <input type="text" name="search" id="liveSearchMobile" placeholder="e.g. shirt, pant, shoe..." value="{{ request('search') }}" autocomplete="off" />
+        </div>
+        @if(($popularSearches ?? collect())->isNotEmpty())
+            <div class="s-tags">
+                <p>Popular</p>
+                @foreach($popularSearches->take(6) as $popTerm)
+                    <a href="{{ route('shop', ['search' => is_string($popTerm) ? $popTerm : ($popTerm->term ?? '')]) }}" class="stag search-tag">
+                        {{ is_string($popTerm) ? $popTerm : ($popTerm->term ?? '') }}
+                    </a>
+                @endforeach
+            </div>
+        @endif
+        <!-- Mobile Live Search Results -->
+        <div id="searchResultMobile" class="px-2"></div>
+    </form>
+</div>
+
+<button type="button" id="scrollToTopBtn" class="btn btn-dark btn-scroll-top" aria-label="Scroll to top">
+    <i class="fa-solid fa-arrow-up"></i>
+</button>
+
+@push('js')
+<script>
+    $(document).ready(function () {
+        const $body = $('body');
+        const $ocBd = $('#ocBd');
+        let compactModeActive = false;
+
+        const isDesktop = () => window.matchMedia('(min-width: 768px)').matches;
+
+        function smoothTo(id) {
+            if (!id) return;
+            const el = document.getElementById(id);
+            if (el) {
+                el.scrollIntoView({ behavior: 'smooth', block: 'start' });
+            }
+        }
+
+        function openPanel($panel, focusInput = null) {
+            $panel.addClass('open');
+            $ocBd.addClass('show');
+            $body.css('overflow', 'hidden');
+            if (focusInput) {
+                setTimeout(() => $(focusInput).focus(), 260);
+            }
+        }
+
+        function closeAllPanels() {
+            $('.oc-panel, #sPanel').removeClass('open');
+            $ocBd.removeClass('show');
+            $body.css('overflow', '');
+        }
+
+        $('#catPanelBtn, #openMobCat').on('click', () => openPanel($('#catPanel')));
+        $('#catMenuPanelBtn, #openMobHome').on('click', () => openPanel($('#catMenuPanel')));
+        $('#mobSBtn, #openMobSearch').on('click', () => openPanel($('#sPanel'), '#liveSearchMobile'));
+        $('.oc-x, #sPanelX, #ocBd').on('click', closeAllPanels);
+
+        $('.oc-item[data-go]').on('click', function () {
+            const targetId = $(this).data('go');
+            closeAllPanels();
+            setTimeout(() => smoothTo(targetId), 340);
+        });
+
+        $('.oc-menu-dropdown-toggle').on('click', function (e) {
+            e.preventDefault();
+            const $parent = $(this).parent('.oc-menu-dropdown');
+            const $content = $parent.find('.oc-menu-dropdown-content');
+            const $icon = $(this).find('.toggle-icon');
+
+            $('.oc-menu-dropdown').not($parent).removeClass('open')
+                .find('.oc-menu-dropdown-content').slideUp(250);
+            $('.oc-menu-dropdown').not($parent)
+                .find('.toggle-icon').removeClass('fa-minus').addClass('fa-plus');
+
+            $parent.toggleClass('open');
+            $content.slideToggle(250);
+            $icon.toggleClass('fa-plus fa-minus');
+        });
+
+        function setDesktopMenuState() {
+            if (!isDesktop()) {
+                $body.removeClass('nav-compact', 'nav-expanded');
+                $('#dMenuBtn').removeClass('active is-open');
+                compactModeActive = false;
+                return;
+            }
+
+            const y = window.scrollY;
+            if (!compactModeActive && y > 120) compactModeActive = true;
+            if (compactModeActive && y < 70) compactModeActive = false;
+
+            $body.toggleClass('nav-compact', compactModeActive);
+            $('#dMenuBtn').toggleClass('active', compactModeActive);
+
+            if (!compactModeActive) {
+                $body.removeClass('nav-expanded');
+                $('#dMenuBtn').removeClass('is-open');
+            }
+        }
+
+        $('#dMenuBtn').on('click', function () {
+            if (!isDesktop() || !$body.hasClass('nav-compact')) return;
+            $body.toggleClass('nav-expanded');
+            $(this).toggleClass('is-open', $body.hasClass('nav-expanded'));
+        });
+
+        window.addEventListener('scroll', () => {
+            $('#sHdr').toggleClass('scrolled', window.scrollY > 10);
+            setDesktopMenuState();
+        }, { passive: true });
+
+        window.addEventListener('resize', setDesktopMenuState);
+        setDesktopMenuState();
+
+        // Scroll to Top
+        const $scrollTopBtn = $('#scrollToTopBtn');
+        $(window).on('scroll', function () {
+            if ($(this).scrollTop() > 300) {
+                $scrollTopBtn.addClass('show');
+            } else {
+                $scrollTopBtn.removeClass('show');
+            }
+        });
+        $scrollTopBtn.on('click', function (e) {
+            e.preventDefault();
+            $('html, body').animate({ scrollTop: 0 }, 'smooth');
+        });
+
+        // Live Search AJAX
+        var searchTimer;
+        function doLiveSearch(inputSelector, resultSelector, containerSelector) {
+            $(inputSelector).on('keyup input', function () {
+                var query = $(this).val().trim();
+                clearTimeout(searchTimer);
+                if (query.length < 2) {
+                    if (containerSelector) $(containerSelector).removeClass('show');
+                    $(resultSelector).html('');
+                    return;
+                }
+                searchTimer = setTimeout(function () {
+                    $.ajax({
+                        url: window.VelorionRoutes.searchSuggest || '{{ route("search.suggest") }}',
+                        data: { query: query },
+                        dataType: 'html',
+                        success: function (html) {
+                            $(resultSelector).html(html);
+                            if (containerSelector) $(containerSelector).addClass('show');
+                        },
+                        error: function () {
+                            $(resultSelector).empty();
+                            if (containerSelector) $(containerSelector).removeClass('show');
+                        }
+                    });
+                }, 300);
+            });
+        }
+
+        doLiveSearch('#liveSearchDesktop', '#searchResultDesktop', '#suggestionsDesktop');
+        doLiveSearch('#liveSearchMobile', '#searchResultMobile', null);
+
+        $(document).on('click', function (e) {
+            if (!$(e.target).closest('.hdr-search').length) {
+                $('#suggestionsDesktop').removeClass('show');
+            }
+        });
+    });
+</script>
+@endpush

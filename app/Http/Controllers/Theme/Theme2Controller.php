@@ -384,12 +384,13 @@ class Theme2Controller extends Controller
 
         $review = ProductReview::create([
             'product_id' => $product->id,
-            'user_id' => Auth::id(), // Nullable if guest
-            'name' => $request->name,
-            'email' => $request->email,
-            'rating' => $request->rating,
-            'comment' => $request->text,
-            'status' => 0, // Pending approval by default
+            'store_id'   => $request->input('store_id') ?: optional(\App\Models\Store::where('status', 1)->first())->id,
+            'user_id'    => Auth::id(), // Nullable if guest
+            'name'       => $request->name,
+            'email'      => $request->email,
+            'rating'     => $request->rating,
+            'comment'    => $request->text,
+            'status'     => 0, // Pending approval by default
         ]);
 
         if ($request->hasFile('images')) {

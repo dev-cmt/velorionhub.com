@@ -10,6 +10,7 @@ class ProductReview extends Model
     use HasFactory;
 
     protected $fillable = [
+        'store_id',
         'product_id',
         'user_id',
         'name',
@@ -18,6 +19,12 @@ class ProductReview extends Model
         'comment',
         'status',
     ];
+
+    // Relationship to Store
+    public function store()
+    {
+        return $this->belongsTo(Store::class);
+    }
 
     // Relationship to Product
     public function product()

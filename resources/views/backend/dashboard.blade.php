@@ -1,267 +1,526 @@
 <x-backend-layout title="Dashboard">
-    <!-- Start::page-header -->
-    <div class="d-md-flex d-block align-items-center justify-content-between my-4 page-header-breadcrumb">
-        <div>
-            <p class="fw-semibold fs-18 mb-0">Welcome back, {{Auth::user()->name}} !</p>
-            <span class="fs-semibold text-muted">Today is {{ now()->format('l, d M Y') }} &mdash; Here's what's happening.</span>
-        </div>
-        <div class="btn-list mt-md-0 mt-2">
-            <a href="{{ route('orders.index') }}" class="btn btn-primary btn-wave">
-                <i class="ri-shopping-bag-3-line me-2 align-middle d-inline-block"></i>All Orders
-            </a>
-            <a href="{{ route('orders.create') }}" class="btn btn-outline-secondary btn-wave">
-                <i class="ri-add-line me-2 align-middle d-inline-block"></i>New Order
-            </a>
-        </div>
-    </div>
-    <!-- End::page-header -->
 
-    <!-- Start::row-1 (Today's Summary Cards) -->
-    <div class="row mb-3">
-        <div class="col-xxl-3 col-xl-3 col-lg-6 col-md-6 col-sm-6">
-            <div class="card custom-card overflow-hidden border-start border-primary border-3">
-                <div class="card-body">
-                    <div class="d-flex align-items-center justify-content-between">
-                        <div>
-                            <p class="text-muted mb-1 fs-12">Today's Orders</p>
-                            <h3 class="fw-bold mb-0 text-primary">{{ $data['todayOrderCount'] }}</h3>
-                            <span class="text-muted fs-12">৳{{ number_format($data['todayRevenue'], 0) }} total value</span>
-                        </div>
-                        <div>
-                            <span class="avatar avatar-lg avatar-rounded bg-primary-transparent">
-                                <i class="ri-shopping-cart-2-line fs-22 text-primary"></i>
-                            </span>
-                        </div>
-                    </div>
-                </div>
-            </div>
-        </div>
-        <div class="col-xxl-3 col-xl-3 col-lg-6 col-md-6 col-sm-6">
-            <div class="card custom-card overflow-hidden border-start border-success border-3">
-                <div class="card-body">
-                    <div class="d-flex align-items-center justify-content-between">
-                        <div>
-                            <p class="text-muted mb-1 fs-12">Today's Collected</p>
-                            <h3 class="fw-bold mb-0 text-success">৳{{ number_format($data['todayPaid'], 0) }}</h3>
-                            <span class="text-muted fs-12">Due: ৳{{ number_format($data['todayDue'], 0) }}</span>
-                        </div>
-                        <div>
-                            <span class="avatar avatar-lg avatar-rounded bg-success-transparent">
-                                <i class="ri-money-dollar-circle-line fs-22 text-success"></i>
-                            </span>
-                        </div>
-                    </div>
-                </div>
-            </div>
-        </div>
-        <div class="col-xxl-3 col-xl-3 col-lg-6 col-md-6 col-sm-6">
-            <div class="card custom-card overflow-hidden border-start border-warning border-3">
-                <div class="card-body">
-                    <div class="d-flex align-items-center justify-content-between">
-                        <div>
-                            <p class="text-muted mb-1 fs-12">Today's Activities</p>
-                            <h3 class="fw-bold mb-0 text-warning">{{ $data['todayStatusChanges'] + $data['todayCreated'] + $data['todayUpdates'] }}</h3>
-                            <span class="text-muted fs-12">{{ $data['todayCreated'] }} new &bull; {{ $data['todayStatusChanges'] }} status changes</span>
-                        </div>
-                        <div>
-                            <span class="avatar avatar-lg avatar-rounded bg-warning-transparent">
-                                <i class="ri-pulse-line fs-22 text-warning"></i>
-                            </span>
-                        </div>
-                    </div>
-                </div>
-            </div>
-        </div>
-        <div class="col-xxl-3 col-xl-3 col-lg-6 col-md-6 col-sm-6">
-            <div class="card custom-card overflow-hidden border-start border-info border-3">
-                <div class="card-body">
-                    <div class="d-flex align-items-center justify-content-between">
-                        <div>
-                            <p class="text-muted mb-1 fs-12">Total Delivered Revenue</p>
-                            <h3 class="fw-bold mb-0 text-info">৳{{ number_format($data['totalRevenue'], 0) }}</h3>
-                            <span class="text-muted fs-12">{{ $data['deliveredOrders'] }} orders delivered</span>
-                        </div>
-                        <div>
-                            <span class="avatar avatar-lg avatar-rounded bg-info-transparent">
-                                <i class="ri-truck-line fs-22 text-info"></i>
-                            </span>
-                        </div>
-                    </div>
-                </div>
-            </div>
-        </div>
-    </div>
-    <!-- End::row-1 -->
+<style>
+    .dash-card {
+        background: #ffffff;
+        border: 1px solid #edf2f7;
+        border-radius: 10px;
+        box-shadow: 0 2px 10px rgba(15, 23, 42, 0.03);
+        transition: transform 0.15s ease, box-shadow 0.15s ease;
+    }
+    .dash-card:hover {
+        box-shadow: 0 4px 14px rgba(15, 23, 42, 0.06);
+    }
+    .dash-stat-label {
+        font-size: 11px;
+        font-weight: 700;
+        letter-spacing: 0.6px;
+        color: #8c9097;
+        text-transform: uppercase;
+        margin-bottom: 6px;
+    }
+    .dash-stat-value {
+        font-size: 20px;
+        font-weight: 800;
+        color: #1e293b;
+        line-height: 1.2;
+    }
+    .dash-section-title {
+        font-size: 14px;
+        font-weight: 700;
+        color: #1e293b;
+        display: flex;
+        align-items: center;
+        margin-bottom: 0;
+    }
+    .dash-title-bar {
+        display: inline-block;
+        width: 3px;
+        height: 15px;
+        background: #6c5ce7;
+        border-radius: 2px;
+        margin-right: 8px;
+    }
+    .dash-date-badge {
+        font-size: 11px;
+        font-weight: 500;
+        color: #475569;
+        background: #ffffff;
+        border: 1px solid #e2e8f0;
+        border-radius: 6px;
+        padding: 3px 10px;
+    }
+    .store-table th {
+        font-size: 12px;
+        font-weight: 700;
+        color: #1e293b;
+        border-bottom: 1px solid #f1f5f9;
+        padding: 10px 14px;
+    }
+    .store-table td {
+        font-size: 13px;
+        color: #334155;
+        vertical-align: middle;
+        padding: 10px 14px;
+        border-bottom: 1px solid #f8fafc;
+    }
+    .store-badge {
+        background: #6c5ce7;
+        color: #ffffff;
+        font-size: 11px;
+        font-weight: 700;
+        padding: 3px 9px;
+        border-radius: 6px;
+        min-width: 28px;
+        display: inline-block;
+        text-align: center;
+    }
+    .source-list-item {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        padding: 6px 0;
+        font-size: 13px;
+    }
+    .source-label {
+        font-weight: 600;
+    }
+    .source-val {
+        color: #64748b;
+        font-size: 12px;
+        font-weight: 500;
+    }
+    .source-bar-wrapper {
+        height: 7px;
+        background: #f1f5f9;
+        border-radius: 4px;
+        overflow: hidden;
+        display: flex;
+        margin: 12px 0 16px 0;
+    }
+</style>
 
-    <!-- Start::row-2 (Order Status Cards + Activity + Status Breakdown) -->
-    <div class="row">
-        <!-- Left: Order Status Breakdown -->
-        <div class="col-xxl-8 col-xl-8">
-            <div class="row">
-                @foreach ($data['statusLabels'] as $statusCode => $statusInfo)
-                <div class="col-xxl-3 col-xl-4 col-lg-4 col-md-4 col-sm-6 col-6 mb-3">
-                    <div class="card custom-card h-100">
-                        <div class="card-body text-center py-3">
-                            <span class="badge bg-{{ $statusInfo['color'] }}-transparent fs-12 mb-2">{{ $statusInfo['label'] }}</span>
-                            <h4 class="fw-bold mb-0 text-{{ $statusInfo['color'] }}">{{ $data['orderCounts'][$statusCode] ?? 0 }}</h4>
-                            <span class="text-muted fs-11">orders</span>
+<div class="container-fluid px-3 py-3">
+
+    {{-- ═══════════════════════════════════════════════════════════════
+         ROW 1 & 2: 8 Metric Cards (Left) + Order Summary (Right)
+    ═══════════════════════════════════════════════════════════════ --}}
+    <div class="row g-3 mb-3">
+
+        {{-- Left: 8 Cards in 2 Rows --}}
+        <div class="col-xl-9 col-xxl-9">
+            {{-- Top 4 Cards --}}
+            <div class="row g-3 mb-3">
+                {{-- 1. Today Sold --}}
+                <div class="col-6 col-md-3">
+                    <div class="dash-card p-3 h-100">
+                        <div class="dash-stat-label">TODAY SOLD</div>
+                        <div class="dash-stat-value">TK{{ number_format($data['todayRevenue'], 2) }}</div>
+                    </div>
+                </div>
+                {{-- 2. Today Sold - Purchase --}}
+                <div class="col-6 col-md-3">
+                    <div class="dash-card p-3 h-100">
+                        <div class="dash-stat-label">TODAY SOLD - PURCHASE</div>
+                        <div class="dash-stat-value">TK{{ number_format($data['todaySoldMinusPurchase'], 2) }}</div>
+                    </div>
+                </div>
+                {{-- 3. Today Expense --}}
+                <div class="col-6 col-md-3">
+                    <div class="dash-card p-3 h-100">
+                        <div class="dash-stat-label">TODAY EXPENSE</div>
+                        <div class="dash-stat-value">TK{{ number_format($data['todayExpense'], 2) }}</div>
+                    </div>
+                </div>
+                {{-- 4. Today Sell Profit --}}
+                <div class="col-6 col-md-3">
+                    <div class="dash-card p-3 h-100">
+                        <div class="dash-stat-label">TODAY SELL PROFIT</div>
+                        <div class="dash-stat-value">TK{{ number_format($data['todaySellProfit'], 2) }}</div>
+                    </div>
+                </div>
+            </div>
+
+            {{-- Bottom 4 Cards --}}
+            <div class="row g-3">
+                {{-- 5. Total Products --}}
+                <div class="col-6 col-md-3">
+                    <div class="dash-card p-3 h-100">
+                        <div class="dash-stat-label">TOTAL PRODUCTS</div>
+                        <div class="dash-stat-value">{{ number_format($data['totalProducts']) }}</div>
+                    </div>
+                </div>
+                {{-- 6. Total Stock --}}
+                <div class="col-6 col-md-3">
+                    <div class="dash-card p-3 h-100">
+                        <div class="dash-stat-label">TOTAL STOCK</div>
+                        <div class="dash-stat-value">{{ number_format($data['totalStock']) }}</div>
+                    </div>
+                </div>
+                {{-- 7. Total Purchased --}}
+                <div class="col-6 col-md-3">
+                    <div class="dash-card p-3 h-100">
+                        <div class="dash-stat-label">TOTAL PURCHASED</div>
+                        <div class="dash-stat-value text-truncate" title="TK{{ number_format($data['totalPurchased'], 2) }}">
+                            TK{{ number_format($data['totalPurchased'], 2) }}
                         </div>
                     </div>
                 </div>
-                @endforeach
-            </div>
-
-            <!-- All-Time Totals Row -->
-            <div class="row">
-                <div class="col-12">
-                    <div class="card custom-card">
-                        <div class="card-header justify-content-between">
-                            <div class="card-title">Order Overview</div>
-                            <a href="{{ route('orders.index') }}" class="btn btn-primary btn-sm btn-wave">View All Orders</a>
+                {{-- 8. Total Price --}}
+                <div class="col-6 col-md-3">
+                    <div class="dash-card p-3 h-100">
+                        <div class="dash-stat-label">TOTAL PRICE</div>
+                        <div class="dash-stat-value text-truncate" title="TK{{ number_format($data['totalPrice'], 2) }}">
+                            TK{{ number_format($data['totalPrice'], 2) }}
                         </div>
-                        <div class="card-body">
-                            <div class="row text-center">
-                                <div class="col-6 col-md-3 border-end">
-                                    <h4 class="fw-bold mb-0">{{ $data['totalOrders'] }}</h4>
-                                    <span class="text-muted fs-12">Total Orders</span>
-                                </div>
-                                <div class="col-6 col-md-3 border-end">
-                                    <h4 class="fw-bold mb-0 text-warning">{{ $data['pendingOrders'] }}</h4>
-                                    <span class="text-muted fs-12">Pending</span>
-                                </div>
-                                <div class="col-6 col-md-3 border-end">
-                                    <h4 class="fw-bold mb-0 text-success">{{ $data['deliveredOrders'] }}</h4>
-                                    <span class="text-muted fs-12">Delivered</span>
-                                </div>
-                                <div class="col-6 col-md-3">
-                                    <h4 class="fw-bold mb-0 text-danger">{{ $data['cancelledOrders'] }}</h4>
-                                    <span class="text-muted fs-12">Cancelled</span>
-                                </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        {{-- Right: Order Summary Donut Card --}}
+        <div class="col-xl-3 col-xxl-3">
+            <div class="dash-card p-3 h-100 d-flex flex-column justify-content-between">
+                {{-- Header --}}
+                <div class="d-flex justify-content-between align-items-center mb-2">
+                    <h6 class="dash-section-title">
+                        <span class="dash-title-bar"></span>Order Summary
+                    </h6>
+                    <span class="dash-date-badge">{{ now()->format('d-m-Y') }}</span>
+                </div>
+
+                {{-- Chart + Legend --}}
+                <div class="d-flex align-items-center justify-content-between gap-2 py-2 flex-grow-1">
+                    {{-- Donut canvas --}}
+                    <div class="position-relative d-flex align-items-center justify-content-center" style="width: 120px; height: 120px; flex-shrink: 0;">
+                        <canvas id="orderSummaryDonut" width="120" height="120"></canvas>
+                        <div class="position-absolute text-center" style="pointer-events: none;">
+                            <div style="font-size: 20px; font-weight: 800; line-height: 1; color: #1e293b;">
+                                {{ $data['summaryTotalOrders'] }}
+                            </div>
+                            <div style="font-size: 11px; font-weight: 600; color: #64748b; margin-top: 2px;">
+                                Orders
                             </div>
                         </div>
                     </div>
-                </div>
-                    </div>
 
-        <!-- Right: Today's Activity Feed -->Feed -->
-        <div class="col-xxl-4 col-xl-4">
-            <div class="card custom-card h-100">
-                <div class="card-header justify-content-between">
-                    <div class="card-title">
-                        <i class="ri-pulse-line me-1 text-primary"></i>
-                        Today's Activity
-                        @if($data['recentActivities']->count() > 0)
-                            <span class="badge bg-primary-transparent ms-2">{{ $data['recentActivities']->count() }}</span>
-                        @endif
-                    </div>
-                    <a href="{{ route('orders.index') }}" class="p-2 fs-12 text-muted">
-                        View Orders<i class="ri-arrow-right-s-line align-middle ms-1 d-inline-block"></i>
-                    </a>
-                </div>
-                <div class="card-body p-0">
-                    @if($data['recentActivities']->count() > 0)
-                    <div style="max-height: 520px; overflow-y: auto;">
-                        <ul class="list-unstyled mb-0 crm-recent-activity p-3">
-                            @foreach($data['recentActivities'] as $activity)
-                            @php
-                                $actionColors = [
-                                    'created'        => 'success',
-                                    'status_changed' => 'primary',
-                                    'updated'        => 'warning',
-                                ];
-                                $actionIcons = [
-                                    'created'        => 'ri-add-circle-line',
-                                    'status_changed' => 'ri-refresh-line',
-                                    'updated'        => 'ri-edit-line',
-                                ];
-                                $actionColor = $actionColors[$activity->action] ?? 'secondary';
-                                $actionIcon  = $actionIcons[$activity->action]  ?? 'ri-information-line';
-                                $statusLabels = [
-                                    0=>'Pending', 1=>'Confirmed', 2=>'Hold', 3=>'Cancelled',
-                                    4=>'Stockout', 5=>'Packaged', 6=>'Courier Entry', 7=>'On Delivery',
-                                    8=>'Delivered', 9=>'Partial Delivered', 10=>'Exchange',
-                                    11=>'Return', 12=>'Return Received',
-                                ];
-                                $statusColors = [
-                                    0=>'warning', 1=>'info', 2=>'secondary', 3=>'danger',
-                                    4=>'danger', 5=>'secondary', 6=>'primary', 7=>'info',
-                                    8=>'success', 9=>'secondary', 10=>'warning', 11=>'danger', 12=>'success',
-                                ];
-                            @endphp
-                            <li class="crm-recent-activity-content mb-1">
-                                <div class="d-flex align-items-start gap-2">
-                                    <div class="flex-shrink-0">
-                                        <span class="avatar avatar-xs bg-{{ $actionColor }}-transparent avatar-rounded">
-                                            <i class="{{ $actionIcon }} fs-10 text-{{ $actionColor }}"></i>
-                                        </span>
-                                    </div>
-                                    <div class="flex-fill">
-                                        <div class="crm-timeline-content">
-                                            @if($activity->action === 'created')
-                                                <span class="fw-semibold fs-12">New Order</span>
-                                                @if($activity->order)
-                                                    <a href="{{ route('orders.edit', $activity->order_id) }}" class="text-primary fw-semibold fs-12">
-                                                        #{{ $activity->order->invoice_no ?? $activity->order_id }}
-                                                    </a>
-                                                @endif
-                                                <span class="fs-12">placed</span>
-                                            @elseif($activity->action === 'status_changed')
-                                                <span class="fs-12">Order</span>
-                                                @if($activity->order)
-                                                    <a href="{{ route('orders.edit', $activity->order_id) }}" class="text-primary fw-semibold fs-12">
-                                                        #{{ $activity->order->invoice_no ?? $activity->order_id }}
-                                                    </a>
-                                                @endif
-                                                <span class="fs-12">status:</span>
-                                                @if($activity->old_status !== null)
-                                                    <span class="badge bg-{{ $statusColors[$activity->old_status] ?? 'secondary' }}-transparent fs-10">
-                                                        {{ $statusLabels[$activity->old_status] ?? 'Unknown' }}
-                                                    </span>
-                                                    <i class="ri-arrow-right-line align-middle fs-10"></i>
-                                                @endif
-                                                <span class="badge bg-{{ $statusColors[$activity->new_status] ?? 'secondary' }}-transparent fs-10">
-                                                    {{ $statusLabels[$activity->new_status] ?? 'Unknown' }}
-                                                </span>
-                                            @else
-                                                <span class="fs-12">Order</span>
-                                                @if($activity->order)
-                                                    <a href="{{ route('orders.edit', $activity->order_id) }}" class="text-primary fw-semibold fs-12">
-                                                        #{{ $activity->order->invoice_no ?? $activity->order_id }}
-                                                    </a>
-                                                @endif
-                                                <span class="fs-12">updated</span>
-                                            @endif
-                                        </div>
-                                        <div class="d-flex align-items-center justify-content-between mt-1">
-                                            <span class="text-muted fs-11">
-                                                <i class="ri-user-line me-1"></i>
-                                                {{ $activity->user?->name ?? 'System' }}
-                                            </span>
-                                            <span class="text-muted fs-11 op-7">{{ $activity->created_at->diffForHumans() }}</span>
-                                        </div>
-                                        @if($activity->reason && !in_array($activity->reason, ['Order placed/created']))
-                                            <div class="text-muted fs-11 mt-1 fst-italic">{{ Str::limit($activity->reason, 60) }}</div>
-                                        @endif
-                                    </div>
-                                </div>
-                            </li>
-                            @endforeach
-                        </ul>
-                    </div>
-                    @else
-                    <div class="text-center py-5">
-                        <div class="avatar avatar-xl bg-primary-transparent avatar-rounded mb-3 mx-auto">
-                            <i class="ri-calendar-check-line fs-28 text-primary"></i>
+                    {{-- Legend list --}}
+                    <div class="flex-grow-1 ps-2" style="font-size: 12px;">
+                        {{-- On Delivered --}}
+                        <div class="d-flex justify-content-between align-items-center mb-2">
+                            <span class="d-flex align-items-center text-secondary fw-semibold">
+                                <span class="d-inline-block rounded-circle me-2" style="width: 9px; height: 9px; background: #00c07f;"></span>
+                                On Delivered
+                            </span>
+                            <span class="fw-bold text-dark">{{ $data['onDeliveryPct'] }}%</span>
                         </div>
-                        <p class="text-muted mb-0">No activity today yet.</p>
-                        <span class="text-muted fs-12">Orders and status changes will appear here.</span>
+                        {{-- Delivered --}}
+                        <div class="d-flex justify-content-between align-items-center mb-2">
+                            <span class="d-flex align-items-center text-secondary fw-semibold">
+                                <span class="d-inline-block rounded-circle me-2" style="width: 9px; height: 9px; background: #6c5ce7;"></span>
+                                Delivered
+                            </span>
+                            <span class="fw-bold text-dark">{{ $data['deliveredPct'] }}%</span>
+                        </div>
+                        {{-- Return --}}
+                        <div class="d-flex justify-content-between align-items-center mb-2">
+                            <span class="d-flex align-items-center text-secondary fw-semibold">
+                                <span class="d-inline-block rounded-circle me-2" style="width: 9px; height: 9px; background: #ff3838;"></span>
+                                Return
+                            </span>
+                            <span class="fw-bold text-dark">{{ $data['returnPct'] }}%</span>
+                        </div>
+                        {{-- Return Received --}}
+                        <div class="d-flex justify-content-between align-items-center">
+                            <span class="d-flex align-items-center text-secondary fw-semibold">
+                                <span class="d-inline-block rounded-circle me-2" style="width: 9px; height: 9px; background: #00a8ff;"></span>
+                                Return Received
+                            </span>
+                            <span class="fw-bold text-dark">{{ $data['returnRecvPct'] }}%</span>
+                        </div>
                     </div>
-                    @endif
                 </div>
             </div>
         </div>
+
     </div>
-    <!-- End::row-2 -->
+
+    {{-- ═══════════════════════════════════════════════════════════════
+         ROW 3 & 4: Left (Store Report + Order Source) | Right (Hourly)
+    ═══════════════════════════════════════════════════════════════ --}}
+    <div class="row g-3">
+
+        {{-- Left Column: Store Report & Order Source --}}
+        <div class="col-xl-4 col-xxl-4 d-flex flex-column gap-3">
+
+            {{-- 1. Store Report --}}
+            <div class="dash-card p-3">
+                <div class="d-flex justify-content-between align-items-center mb-3">
+                    <h6 class="dash-section-title">
+                        <span class="dash-title-bar"></span>Store Report
+                    </h6>
+                    <span class="text-muted fw-semibold" style="font-size: 11px;">{{ now()->format('Y-m-d') }}</span>
+                </div>
+
+                <div class="table-responsive">
+                    <table class="table store-table mb-0">
+                        <thead>
+                            <tr style="background: #f8faff;">
+                                <th>Store Name</th>
+                                <th class="text-end">Sales Item</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            @forelse($data['storeReport'] as $store)
+                            <tr>
+                                <td class="fw-semibold">{{ $store->name }}</td>
+                                <td class="text-end">
+                                    <span class="store-badge">{{ $store->today_orders_count }}</span>
+                                </td>
+                            </tr>
+                            @empty
+                            <tr>
+                                <td class="fw-semibold">Main Store</td>
+                                <td class="text-end"><span class="store-badge">{{ $data['todayOrderCount'] }}</span></td>
+                            </tr>
+                            @endforelse
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+
+            {{-- 2. Order Source --}}
+            <div class="dash-card p-3 flex-grow-1">
+                <div class="d-flex justify-content-between align-items-center mb-2">
+                    <h6 class="dash-section-title">
+                        <span class="dash-title-bar"></span>Order Source
+                    </h6>
+                    <span class="dash-date-badge">{{ now()->format('d-m-Y') }}</span>
+                </div>
+
+                {{-- Total + Pill badge --}}
+                <div class="d-flex align-items-center gap-2 mt-2">
+                    <span style="font-size: 26px; font-weight: 800; color: #1e293b;">
+                        {{ $data['totalSourceOrders'] }}
+                    </span>
+                    @php
+                        $rate = $data['totalOrders'] > 0 ? round(($data['totalSourceOrders'] / $data['totalOrders']) * 100, 2) : 0;
+                    @endphp
+                    <span class="badge" style="background: #e6fcf5; color: #00c07f; font-weight: 700; font-size: 11px; padding: 4px 8px; border-radius: 6px;">
+                        {{ $rate }}%
+                    </span>
+                </div>
+
+                {{-- Multi-colored progress bar --}}
+                @php
+                    $sourceColors = [
+                        'Direct'     => '#6c5ce7',
+                        'Incomplete' => '#00a8ff',
+                        'Whatsapp'   => '#00c07f',
+                        'Page'       => '#ff9f43',
+                        'Call'       => '#ff5252',
+                        'Instagram'  => '#e056fd',
+                    ];
+                    $totalSrc = $data['totalSourceOrders'] > 0 ? $data['totalSourceOrders'] : 1;
+                @endphp
+                <div class="source-bar-wrapper">
+                    @foreach($data['sourceList'] as $label => $val)
+                        @if($val > 0)
+                            <div style="width: {{ ($val / $totalSrc) * 100 }}%; background: {{ $sourceColors[$label] ?? '#a55eea' }}; height: 100%;"
+                                 title="{{ $label }}: {{ $val }}"></div>
+                        @endif
+                    @endforeach
+                    @if($data['totalSourceOrders'] == 0)
+                        <div style="width: 100%; background: #6c5ce7; height: 100%;"></div>
+                    @endif
+                </div>
+
+                {{-- Source list breakdown --}}
+                <div>
+                    @foreach($data['sourceList'] as $label => $val)
+                        <div class="source-list-item">
+                            <span class="source-label" style="color: {{ $sourceColors[$label] ?? '#6c5ce7' }};">
+                                {{ $label }}
+                            </span>
+                            <span class="source-val">{{ $val }} Sale</span>
+                        </div>
+                    @endforeach
+                </div>
+            </div>
+
+        </div>
+
+        {{-- Right Column: Hourly Order Report --}}
+        <div class="col-xl-8 col-xxl-8">
+            <div class="dash-card p-3 h-100 d-flex flex-column">
+                <div class="d-flex justify-content-between align-items-center mb-3">
+                    <h6 class="dash-section-title">
+                        <span class="dash-title-bar"></span>Hourly Order Report
+                    </h6>
+                    <div class="d-flex align-items-center gap-3" style="font-size: 11px; font-weight: 600; color: #64748b;">
+                        <span class="d-flex align-items-center gap-1">
+                            <span style="display:inline-block; width:14px; height:10px; background: #c7ecee; border-radius: 2px;"></span>
+                            Yesterday Orders
+                        </span>
+                        <span class="d-flex align-items-center gap-1">
+                            <span style="display:inline-block; width:14px; height:10px; background: #48dbfb; border-radius: 2px;"></span>
+                            Today Orders
+                        </span>
+                    </div>
+                </div>
+
+                <div class="flex-grow-1 position-relative" style="min-height: 420px;">
+                    <canvas id="hourlyOrderChart"></canvas>
+                </div>
+            </div>
+        </div>
+
+    </div>
+
+</div>
+
+@push('js')
+<script>
+document.addEventListener('DOMContentLoaded', function() {
+
+    // ─────────────────────────────────────────────────────────────
+    // 1. Order Summary Donut Chart
+    // ─────────────────────────────────────────────────────────────
+    var donutCanvas = document.getElementById('orderSummaryDonut');
+    if (donutCanvas) {
+        var onDeliveryCount = {{ $data['onDeliveryCount'] ?? 0 }};
+        var deliveredCount  = {{ $data['deliveredCount'] ?? 0 }};
+        var returnCount     = {{ $data['returnCount'] ?? 0 }};
+        var returnRecvCount = {{ $data['returnRecvCount'] ?? 0 }};
+
+        // If all are 0, show a placeholder ring so it renders gracefully
+        var chartData = [onDeliveryCount, deliveredCount, returnCount, returnRecvCount];
+        var chartColors = ['#00c07f', '#6c5ce7', '#ff3838', '#00a8ff'];
+
+        var isAllZero = chartData.every(function(val) { return val === 0; });
+        if (isAllZero) {
+            chartData = [1];
+            chartColors = ['#e2e8f0'];
+        }
+
+        new Chart(donutCanvas, {
+            type: 'doughnut',
+            data: {
+                labels: ['On Delivered', 'Delivered', 'Return', 'Return Received'],
+                datasets: [{
+                    data: chartData,
+                    backgroundColor: chartColors,
+                    borderWidth: 2,
+                    borderColor: '#ffffff',
+                    hoverBorderColor: '#ffffff'
+                }]
+            },
+            options: {
+                responsive: false,
+                maintainAspectRatio: false,
+                cutout: '72%',
+                plugins: {
+                    legend: { display: false },
+                    tooltip: {
+                        enabled: !isAllZero,
+                        callbacks: {
+                            label: function(context) {
+                                var label = context.label || '';
+                                var value = context.raw || 0;
+                                return ' ' + label + ': ' + value + ' Orders';
+                            }
+                        }
+                    }
+                }
+            }
+        });
+    }
+
+    // ─────────────────────────────────────────────────────────────
+    // 2. Hourly Order Report (Double Bar Chart)
+    // ─────────────────────────────────────────────────────────────
+    var hourlyCanvas = document.getElementById('hourlyOrderChart');
+    if (hourlyCanvas) {
+        var labels = [
+            '12 AM', '1 AM', '2 AM', '3 AM', '4 AM', '5 AM', '6 AM', '7 AM',
+            '8 AM', '9 AM', '10 AM', '11 AM', '12 PM', '1 PM', '2 PM', '3 PM',
+            '4 PM', '5 PM', '6 PM', '7 PM', '8 PM', '9 PM', '10 PM', '11 PM'
+        ];
+
+        var yesterdayOrders = {!! json_encode(array_column($data['hourlyData'], 'yesterday')) !!};
+        var todayOrders     = {!! json_encode(array_column($data['hourlyData'], 'today')) !!};
+
+        new Chart(hourlyCanvas, {
+            type: 'bar',
+            data: {
+                labels: labels,
+                datasets: [
+                    {
+                        label: 'Yesterday Orders',
+                        data: yesterdayOrders,
+                        backgroundColor: '#dff9fb',
+                        hoverBackgroundColor: '#c7ecee',
+                        borderColor: '#c7ecee',
+                        borderWidth: 0,
+                        borderRadius: 2,
+                        barPercentage: 0.6,
+                        categoryPercentage: 0.7
+                    },
+                    {
+                        label: 'Today Orders',
+                        data: todayOrders,
+                        backgroundColor: '#48dbfb',
+                        hoverBackgroundColor: '#0abde3',
+                        borderColor: '#0abde3',
+                        borderWidth: 0,
+                        borderRadius: 2,
+                        barPercentage: 0.6,
+                        categoryPercentage: 0.7
+                    }
+                ]
+            },
+            options: {
+                responsive: true,
+                maintainAspectRatio: false,
+                plugins: {
+                    legend: { display: false },
+                    tooltip: {
+                        backgroundColor: '#1e293b',
+                        titleFont: { size: 12, weight: '700' },
+                        bodyFont: { size: 11 },
+                        padding: 10,
+                        cornerRadius: 6
+                    }
+                },
+                scales: {
+                    x: {
+                        grid: { display: false },
+                        ticks: {
+                            font: { size: 11, weight: '500' },
+                            color: '#64748b',
+                            maxRotation: 0,
+                            autoSkip: false
+                        }
+                    },
+                    y: {
+                        beginAtZero: true,
+                        grid: {
+                            color: '#f1f5f9',
+                            drawBorder: false
+                        },
+                        ticks: {
+                            font: { size: 11, weight: '500' },
+                            color: '#64748b',
+                            stepSize: 2
+                        }
+                    }
+                }
+            }
+        });
+    }
+
+});
+</script>
+@endpush
 
 </x-backend-layout>
-        

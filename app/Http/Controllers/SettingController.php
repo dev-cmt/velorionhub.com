@@ -19,6 +19,10 @@ class SettingController extends Controller
         $data = Setting::first();
         $input = $request->all();
 
+        $request->validate([
+            'active_theme' => 'nullable|in:frontend,theme1,theme2,theme3',
+        ]);
+
         // convert arrays to json-safe format
         $input['currency_symbols'] = $request->currency_symbols ?? [];
         $input['currency_rates'] = $request->currency_rates ?? [];
@@ -109,16 +113,50 @@ class SettingController extends Controller
 
         return redirect()->back()->with('success', 'Settings updated successfully');
     }
-    public function webSettings()
+
+    public function updateActiveTheme(Request $request)
     {
+        $validated = $request->validate([
+            'active_theme' => 'required|in:frontend,theme1,theme2,theme3',
+        ]);
+
         $settings = Setting::first();
-        return view('backend.web_setting', compact('settings'));
+        if ($settings) {
+            $settings->update($validated);
+        } else {
+            Setting::create($validated);
+        }
+
+        return response()->json(['success' => true, 'active_theme' => $validated['active_theme']]);
     }
+
+    public function updateFrontendFeature(Request $request)
+    {
+        $validated = $request->validate([
+            'setting' => 'required|in:is_loading,is_slider',
+            'enabled' => 'required|boolean',
+        ]);
+
+        $settings = Setting::first();
+        if ($settings) {
+            $settings->update([$validated['setting'] => $validated['enabled']]);
+        } else {
+            Setting::create([
+                $validated['setting'] => $validated['enabled'],
+            ]);
+        }
+
+        return response()->json([
+            'success' => true,
+            'setting' => $validated['setting'],
+            'enabled' => (bool) $validated['enabled'],
+        ]);
+    }
+
     public function systemSettings()
     {
         $settings = Setting::first();
-        $couriers = Courier::latest()->get();
-        return view('backend.system_setting', compact('settings', 'couriers'));
+        return view('backend.system_setting', compact('settings'));
     }
     public function financialSettings()
     {

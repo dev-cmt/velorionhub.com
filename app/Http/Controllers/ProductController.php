@@ -19,30 +19,58 @@ use App\Models\AttributeItem;
 use App\Models\Warranty;
 use App\Models\ProductVariant;
 use App\Models\ProductVariantItem;
+use App\Models\OrderItem;
 use App\Models\ProductDiscount;
 use App\Models\ProductShipping;
 use App\Models\ProductTag;
 use App\Models\ShippingClass;
+use App\Models\Store;
 use App\Models\Media;
 use Carbon\Carbon;
 use Barryvdh\DomPDF\Facade\Pdf;
 use Milon\Barcode\DNS1D;
 use Milon\Barcode\DNS2D;
 
-
 class ProductController extends Controller
 {
-    public function index()
+    public function index(Request $request)
     {
-        $products = Product::with([
+        $query = Product::with([
                 'category',
                 'brand',
                 'variants.variantItems.attributeItem',
+                'stores',
+                'shipping',
+                'tags',
             ])
-            ->orderBy('id', 'desc')
-            ->paginate(10);
+            ->orderBy('id', 'desc');
 
-        return view('backend.inventory.products.index', compact('products'));
+        if ($request->filled('search')) {
+            $search = trim($request->input('search'));
+            $query->where(fn ($q) => $q->where('name', 'like', "%{$search}%")
+                ->orWhere('sku', 'like', "%{$search}%"));
+        }
+
+        if ($request->filled('store_id')) {
+            $query->whereHas('stores', fn ($q) => $q->where('stores.id', $request->input('store_id')));
+        }
+
+        if ($request->filled('product_type')) {
+            $type = strtolower(trim($request->input('product_type')));
+            if ($type === 'single') {
+                $query->where('has_variant', 0);
+            } elseif ($type === 'variant') {
+                $query->where('has_variant', 1);
+            } else {
+                $query->where('product_type', $request->input('product_type'));
+            }
+        }
+
+        $products = $query->paginate(15)->withQueryString();
+        $stores = Store::where('status', 1)->orderBy('name')->get();
+        $productTypes = Product::query()->whereNotNull('product_type')->distinct()->orderBy('product_type')->pluck('product_type');
+
+        return view('backend.inventory.products.index', compact('products', 'stores', 'productTypes'));
     }
 
     public function create()
@@ -51,11 +79,12 @@ class ProductController extends Controller
         $brands = Brand::orderBy('name')->where('status', 1)->get();
         $tags = Tag::orderBy('name')->get();
         $units = Unit::orderBy('name')->where('status', 1)->get();
-        $attributes = Attribute::orderBy('name')->where('status', 1)->get();
+        $attributes = Attribute::with('items')->orderBy('name')->where('status', 1)->get();
         $warranties = Warranty::where('status', 1)->get();
         $shippingClasses = ShippingClass::orderBy('id','asc')->where('status', 1)->get();
+        $stores = Store::orderBy('name')->where('status', 1)->get();
 
-        return view('backend.inventory.products.create', compact('categories', 'brands', 'tags', 'units', 'attributes', 'warranties','shippingClasses'));
+        return view('backend.inventory.products.create', compact('categories', 'brands', 'tags', 'units', 'attributes', 'warranties', 'shippingClasses', 'stores'));
     }
 
     public function store(Request $request)
@@ -183,6 +212,20 @@ class ProductController extends Controller
                 $product->seo ? $product->seo()->update($seoData) : $product->seo()->create($seoData);
             }
 
+            // 6. Sync Tags
+            if ($request->has('tag_ids')) {
+                $product->tags()->sync(array_filter((array) $request->input('tag_ids')));
+            } else {
+                $product->tags()->detach();
+            }
+
+            // 7. Sync Stores
+            if ($request->has('store_ids')) {
+                $product->stores()->sync(array_filter((array) $request->input('store_ids')));
+            } else {
+                $product->stores()->detach();
+            }
+
         });
 
         // Redirect
@@ -195,16 +238,19 @@ class ProductController extends Controller
         $brands = Brand::orderBy('name')->where('status', 1)->get();
         $tags = Tag::orderBy('name')->get();
         $units = Unit::where('status', 1)->get();
-        $attributes = Attribute::orderBy('name')->where('status', 1)->get();
+        $attributes = Attribute::with('items')->orderBy('name')->where('status', 1)->get();
         $warranties = Warranty::where('status', 1)->get();
         $shippingClasses = ShippingClass::where('status', 1)->orderBy('id', 'asc')->get();
+        $stores = Store::orderBy('name')->where('status', 1)->get();
 
         $product->load([
             'variants.variantItems.attribute',
             'variants.variantItems.attributeItem',
             'shipping',
             'discount',
-            'seo'
+            'seo',
+            'tags',
+            'stores',
         ]);
 
         $variantSelections = $this->getVariantSelectionData($product);
@@ -218,7 +264,8 @@ class ProductController extends Controller
             'attributes',
             'warranties',
             'shippingClasses',
-            'variantSelections'
+            'variantSelections',
+            'stores'
         ));
     }
 
@@ -312,11 +359,20 @@ class ProductController extends Controller
         if ($request->has('variants') && isset($request->variants['variant_sku'])) {
 
             $incomingSKUs = $request->variants['variant_sku'];
+            $skuPrefix = trim((string) $request->input('sku', ''));
             $updatedVariantIDs = [];
 
             foreach ($incomingSKUs as $i => $variant_sku) {
                 $itemIdsStr = $request->variants['attribute_item_ids'][$i] ?? '';
                 $itemIds = !empty($itemIdsStr) ? array_map('intval', explode(',', $itemIdsStr)) : [];
+
+                if ($skuPrefix !== '' && !empty($itemIds)) {
+                    $itemNames = AttributeItem::whereIn('id', $itemIds)->pluck('name')->toArray();
+                    $variant_sku = $skuPrefix . '-' . strtolower(implode('-', array_map(
+                        fn ($name) => str_replace(' ', '-', $name),
+                        $itemNames
+                    )));
+                }
 
                 // Update or create variant SKU
                 $variant = $product->variants()->updateOrCreate(
@@ -431,6 +487,16 @@ class ProductController extends Controller
                 : $product->seo()->create($seoData);
         }
 
+        // -------------------------
+        // 6. SYNC TAGS
+        // -------------------------
+        $product->tags()->sync(array_filter((array) $request->input('tag_ids', [])));
+
+        // -------------------------
+        // 7. SYNC STORES
+        // -------------------------
+        $product->stores()->sync(array_filter((array) $request->input('store_ids', [])));
+
         return redirect()->route('products.index')
             ->with('success', 'Product updated successfully.');
     }
@@ -438,6 +504,10 @@ class ProductController extends Controller
 
     public function destroy(Product $product)
     {
+        if (OrderItem::where('product_id', $product->id)->exists()) {
+            return redirect()->route('products.index')->with('warning', 'This product has sales and cannot be deleted.');
+        }
+
         $product->delete();
         return redirect()->route('products.index')->with('success', 'Product deleted successfully.');
     }
@@ -537,7 +607,7 @@ class ProductController extends Controller
             return [
                 'id'            => $existing['id'] ?? null,
                 'name'          => implode(' | ', $names),
-                'variant_sku'   => $existing['variant_sku'] ?? $defaultSku,
+                'variant_sku'   => $defaultSku,
                 'variant_price' => $existing['variant_price'] ?? $sale_price,
                 'purchase_cost' => $existing['purchase_cost'] ?? ($purchase_price > 0 ? $purchase_price : $sale_price * 0.75),
                 'variant_stock' => $existing['variant_stock'] ?? $total_stock,

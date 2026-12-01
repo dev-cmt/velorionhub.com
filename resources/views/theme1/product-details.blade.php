@@ -1,641 +1,641 @@
-<x-frontend-layout title="Home Page" :breadcrumbs="$breadcrumbs" :seotags="$seotags">
-    @push('css')
+@php
+    use Darryldecode\Cart\Facades\CartFacade as Cart;
+    use Illuminate\Support\Facades\Auth;
 
+    $productId    = $product->id;
+    $mainImage    = $product->main_image ? asset($product->main_image) : asset('images/no-image.jpg');
+    $productUrl   = route('product.show', $product->slug);
+    $isSale       = floatval($product->sale_price) < floatval($product->regular_price);
+    $discountPct  = 0;
+    if ($isSale && floatval($product->regular_price) > 0) {
+        $discountPct = round(((floatval($product->regular_price) - floatval($product->sale_price)) / floatval($product->regular_price)) * 100);
+    }
+
+    // Media gallery from polymorphic relationship
+    $mediaImages = $product->media ? $product->media->where('type', 'image')->sortBy('sort_order')->values() : collect();
+
+    // Collect all gallery images
+    $images = [];
+    if ($product->main_image) {
+        $images[] = asset($product->main_image);
+    }
+    foreach ($mediaImages as $m) {
+        $imgUrl = asset($m->file_url);
+        if (!in_array($imgUrl, $images)) {
+            $images[] = $imgUrl;
+        }
+    }
+    if ($product->hover_image) {
+        $hoverUrl = asset($product->hover_image);
+        if (!in_array($hoverUrl, $images)) {
+            $images[] = $hoverUrl;
+        }
+    }
+    if (empty($images)) {
+        $images[] = asset('images/no-image.jpg');
+    }
+
+    // Wishlist / Compare status
+    $inWishlist = false;
+    $inCompare  = false;
+    try {
+        $sessionId    = (Auth::id() ?? session()->getId());
+        $wishlistCart = Cart::session($sessionId . '_wishlist');
+        if ($wishlistCart && $wishlistCart->get($product->id)) { $inWishlist = true; }
+        $compareCart  = Cart::session($sessionId . '_compare');
+        if ($compareCart && $compareCart->get($product->id))  { $inCompare  = true; }
+    } catch (\Exception $e) {}
+
+    // Reviews
+    $reviews       = $product->reviews ? $product->reviews()->where('status', 1)->with('media')->latest()->get() : collect();
+    $reviewCount   = $reviews->count();
+    $avgRating     = $reviewCount > 0 ? round($reviews->avg('rating'), 1) : 0;
+
+    // Specifications
+    $specs = is_array($product->specification) ? $product->specification : [];
+
+    // Group variants & attribute items
+    $attributes = [];
+    if ($product->has_variant && $product->variants && $product->variants->count() > 0) {
+        foreach ($product->variants as $variant) {
+            foreach ($variant->variantItems as $item) {
+                if ($item->attribute && $item->attributeItem) {
+                    $attributes[$item->attribute->name][$item->attributeItem->id] = [
+                        'id' => $item->attributeItem->id,
+                        'name' => $item->attributeItem->name,
+                        'image' => $item->image ? asset($item->image) : null,
+                        'has_image' => $item->attribute->has_image ?? false,
+                    ];
+                }
+            }
+        }
+    }
+
+    $stock = $product->total_stock ?? 0;
+@endphp
+
+<x-frontend-layout title="{{ $product->name }}" :breadcrumbs="$breadcrumbs" :seotags="$seotags">
+    @push('css')
+        <style>
+            .gallery-main {
+                overflow: hidden;
+                position: relative;
+                border-radius: 8px;
+                border: 1px solid #e2e8f0;
+                background: #f8fafc;
+                aspect-ratio: 1 / 1;
+                display: flex;
+                align-items: center;
+                justify-content: center;
+            }
+            .gallery-main img {
+                max-width: 100%;
+                max-height: 100%;
+                object-fit: contain;
+                transition: transform 0.2s ease-out;
+            }
+            .gallery-main.zoomed img {
+                transform: scale(2);
+            }
+            .thumb-swiper-container {
+                position: relative;
+                margin-top: 15px;
+            }
+            .thumb-swiper .swiper-slide {
+                cursor: pointer;
+                border: 2px solid transparent;
+                border-radius: 6px;
+                overflow: hidden;
+                opacity: 0.7;
+                transition: all 0.2s;
+            }
+            .thumb-swiper .swiper-slide-thumb-active {
+                border-color: #0d6efd;
+                opacity: 1;
+            }
+            .thumb-swiper .swiper-slide img {
+                width: 100%;
+                height: 80px;
+                object-fit: cover;
+            }
+            .size-border-box .variant-item {
+                border: 1px solid #cbd5e1;
+                padding: 6px 14px;
+                border-radius: 4px;
+                font-weight: 500;
+                cursor: pointer;
+                transition: all 0.2s;
+                user-select: none;
+            }
+            .size-border-box .variant-item.active {
+                border-color: #0d6efd;
+                background-color: #eff6ff;
+                color: #0d6efd;
+                font-weight: 600;
+            }
+            .qty-container {
+                display: flex;
+                align-items: center;
+                border: 1px solid #cbd5e1;
+                border-radius: 4px;
+                overflow: hidden;
+                height: 44px;
+            }
+            .qty-btn {
+                width: 38px;
+                height: 100%;
+                display: flex;
+                align-items: center;
+                justify-content: center;
+                background: #f1f5f9;
+                cursor: pointer;
+                font-size: 18px;
+                font-weight: bold;
+                user-select: none;
+            }
+            .qty-btn:hover {
+                background: #e2e8f0;
+            }
+            .btn-cart-custom {
+                background-color: #0f172a;
+                color: #fff;
+                font-weight: 600;
+                height: 44px;
+                padding: 0 24px;
+                border-radius: 4px;
+                border: none;
+                transition: background 0.2s;
+            }
+            .btn-cart-custom:hover {
+                background-color: #1e293b;
+                color: #fff;
+            }
+            .btn-buy-custom {
+                background-color: #e11d48;
+                color: #fff;
+                font-weight: 600;
+                height: 44px;
+                padding: 0 24px;
+                border-radius: 4px;
+                border: none;
+                transition: background 0.2s;
+            }
+            .btn-buy-custom:hover {
+                background-color: #be123c;
+                color: #fff;
+            }
+            .price-tag {
+                font-size: 1.6rem;
+                font-weight: 700;
+                color: #0f172a;
+            }
+            .desc-section {
+                margin-top: 40px;
+                border-top: 1px solid #e2e8f0;
+                padding-top: 30px;
+            }
+            .desc-title {
+                font-size: 1.25rem;
+                font-weight: 700;
+                color: #0f172a;
+                margin-bottom: 15px;
+            }
+        </style>
     @endpush
 
-    <!-- Start of Breadcrumb -->
-    <nav class="breadcrumb-nav container">
-        <ul class="breadcrumb bb-no">
-            <li><a href="demo1.html">Home</a></li>
-            <li>Products</li>
-        </ul>
-        <ul class="product-nav list-style-none">
-            <li class="product-nav-prev">
-                <a href="#">
-                    <i class="w-icon-angle-left"></i>
-                </a>
-                <span class="product-nav-popup">
-                    <img src="{{asset($filePath)}}/images/products/product-nav-prev.jpg" alt="Product" width="110"
-                        height="110" />
-                    <span class="product-name">Soft Sound Maker</span>
-                </span>
-            </li>
-            <li class="product-nav-next">
-                <a href="#">
-                    <i class="w-icon-angle-right"></i>
-                </a>
-                <span class="product-nav-popup">
-                    <img src="{{asset($filePath)}}/images/products/product-nav-next.jpg" alt="Product" width="110"
-                        height="110" />
-                    <span class="product-name">Fabulous Sound Speaker</span>
-                </span>
-            </li>
-        </ul>
-    </nav>
-    <!-- End of Breadcrumb -->
+    <div class="container product-container my-5">
+        <div class="row g-4 g-lg-5">
 
-    <!-- Start of Page Content -->
-    <div class="page-content">
-        <div class="container">
-            <div class="row gutter-lg">
-                <div class="main-content">
-                    <div class="product product-single row mb-2">
-                        {{-- Left: Product Gallery --}}
-                        <div class="col-md-6 mb-4 mb-md-8">
-                            <div class="product-gallery product-gallery-sticky">
-
-                                {{-- Main Swiper --}}
-                                <div class="swiper-container product-single-swiper swiper-theme nav-inner"
-                                    data-swiper-options="{
-                                        'navigation': {
-                                            'nextEl': '.swiper-button-next',
-                                            'prevEl': '.swiper-button-prev'
-                                        }
-                                    }">
-
-                                    <div class="swiper-wrapper row cols-1 gutter-no">
-                                        {{-- Main Image --}}
-                                        <div class="swiper-slide">
-                                            <figure class="product-image">
-                                                <img src="{{ $product->main_image ? asset($product->main_image) : asset('images/default-product.png') }}"
-                                                    data-zoom-image="{{ $product->main_image ? asset($product->main_image) : asset('images/default-product.png') }}"
-                                                    alt="{{ $product->name }}"
-                                                    width="800" height="900">
-                                            </figure>
-                                        </div>
-
-                                        {{-- Gallery Images --}}
-                                        @foreach($product->media as $media)
-                                            <div class="swiper-slide">
-                                                <figure class="product-image">
-                                                    <img src="{{ asset($media->path) }}"
-                                                        data-zoom-image="{{ asset($media->path) }}"
-                                                        alt="{{ $media->alt_text ?? $product->name }}"
-                                                        width="800" height="900">
-                                                </figure>
-                                            </div>
-                                        @endforeach
-                                    </div>
-
-                                    <button class="swiper-button-next"></button>
-                                    <button class="swiper-button-prev"></button>
-                                    <a href="#" class="product-gallery-btn product-image-full"><i class="w-icon-zoom"></i></a>
-                                </div>
-
-                                {{-- Thumbnails --}}
-                                <div class="product-thumbs-wrap swiper-container"
-                                    data-swiper-options="{
-                                        'navigation': {
-                                            'nextEl': '.swiper-button-next',
-                                            'prevEl': '.swiper-button-prev'
-                                        }
-                                    }">
-                                    <div class="product-thumbs swiper-wrapper row cols-4 gutter-sm">
-
-                                        {{-- Main Image Thumbnail --}}
-                                        <div class="product-thumb swiper-slide">
-                                            <img src="{{ $product->main_image ? asset($product->main_image) : asset('images/default-product.png') }}"
-                                                alt="{{ $product->name }}" width="800" height="900">
-                                        </div>
-
-                                        {{-- Gallery Thumbnails --}}
-                                        @foreach($product->media as $media)
-                                            <div class="product-thumb swiper-slide">
-                                                <img src="{{ asset($media->path) }}"
-                                                    alt="{{ $media->alt_text ?? $product->name }}" width="800" height="900">
-                                            </div>
-                                        @endforeach
-                                    </div>
-                                    <button class="swiper-button-next"></button>
-                                    <button class="swiper-button-prev"></button>
-                                </div>
-
-                            </div>
-                        </div>
-
-                        {{-- Right: Product Details --}}
-                        <div class="col-md-6 mb-6 mb-md-8">
-                            <div class="product-details" data-sticky-options="{'minWidth': 767}">
-
-                                {{-- Product Title --}}
-                                <h1 class="product-title">{{ $product->name }}</h1>
-
-                                {{-- Brand & Category --}}
-                                <div class="product-bm-wrapper">
-                                    @if($product->brand)
-                                        <figure class="brand">
-                                            <img src="{{ asset($product->brand->logo ?? 'images/default-brand.png') }}"
-                                                alt="{{ $product->brand->name }}" width="106" height="48" />
-                                        </figure>
-                                    @endif
-
-                                    <div class="product-meta">
-                                        <div class="product-categories">
-                                            Category:
-                                            @if($product->category)
-                                                <span class="product-category">
-                                                    <a href="#">{{ $product->category->name }}</a>
-                                                </span>
-                                            @endif
-                                        </div>
-                                        <div class="product-sku">
-                                            SKU: <span>{{ $product->sku }}</span>
-                                        </div>
-                                    </div>
-                                </div>
-
-                                <hr class="product-divider">
-
-                                {{-- Price --}}
-                                <div class="product-price">
-                                    @if($product->sale_price && $product->sale_price < $product->regular_price)
-                                        <ins class="new-price">${{ number_format($product->sale_price,2) }}</ins>
-                                        <del class="old-price">${{ number_format($product->regular_price,2) }}</del>
-                                    @else
-                                        <ins class="new-price">${{ number_format($product->regular_price,2) }}</ins>
-                                    @endif
-                                </div>
-
-                                {{-- Ratings --}}
-                                <div class="ratings-container">
-                                    <div class="ratings-full">
-                                        @php
-                                            $ratingPercent = ($product->reviews_avg_rating ?? 0) * 20;
-                                        @endphp
-                                        <span class="ratings" style="width: {{ $ratingPercent }}%;"></span>
-                                        <span class="tooltiptext tooltip-top"></span>
-                                    </div>
-                                    <a href="#product-tab-reviews" class="rating-reviews">
-                                        ({{ $product->reviews_count ?? 0 }} Reviews)
-                                    </a>
-                                </div>
-
-                                {{-- Short Description --}}
-                                <div class="product-short-desc">
-                                    <ul class="list-type-check list-style-none">
-                                        {!! $product->short_description ?? '' !!}
-                                    </ul>
-                                </div>
-
-                                <hr class="product-divider">
-
-                                {{-- Add to Cart --}}
-                                <div class="fix-bottom product-sticky-content sticky-content">
-                                    <div class="product-form container">
-                                        <div class="product-qty-form">
-                                            <div class="input-group">
-                                                <input class="quantity form-control" type="number" min="1" max="10000000">
-                                                <button class="quantity-plus w-icon-plus"></button>
-                                                <button class="quantity-minus w-icon-minus"></button>
-                                            </div>
-                                        </div>
-
-                                        <button class="btn btn-primary btn-cart"
-                                            data-id="{{ $product->id }}"
-                                            data-name="{{ $product->name }}"
-                                            data-price="{{ $product->sale_price ?? $product->regular_price }}"
-                                            data-image="{{ asset($product->main_image) }}"
-                                            data-url="{{ route('product.show', $product->slug) }}">
-                                            <i class="w-icon-cart"></i>
-                                            <span>Add to Cart</span>
-                                        </button>
-
-                                    </div>
-                                </div>
-
-
-                                {{-- Social & Wishlist --}}
-                                <div class="social-links-wrapper">
-                                    <div class="social-links">
-                                        <div class="social-icons social-no-color border-thin">
-                                            <a href="#" class="social-icon social-facebook w-icon-facebook"></a>
-                                            <a href="#" class="social-icon social-twitter w-icon-twitter"></a>
-                                            <a href="#" class="social-icon social-pinterest fab fa-pinterest-p"></a>
-                                            <a href="#" class="social-icon social-whatsapp fab fa-whatsapp"></a>
-                                            <a href="#" class="social-icon social-youtube fab fa-linkedin-in"></a>
-                                        </div>
-                                    </div>
-                                    <span class="divider d-xs-show"></span>
-                                    <div class="product-link-wrapper d-flex">
-                                        <a href="#" class="btn-product-icon btn-wishlist w-icon-heart msWishlistTogglePage" data-id="{{ $product->id }}"><span></span></a>
-                                        <a href="#" class="btn-product-icon btn-compare btn-icon-left w-icon-compare msCompareTogglePage" data-id="{{ $product->id }}"><span></span></a>
-                                    </div>
-                                </div>
-
-                            </div>
-                        </div>
-
-                    </div>
-
-                    <section class="description-section">
-                        <div class="title-link-wrapper no-link">
-                            <h2 class="title title-link">Description</h2>
-                        </div>
-                        <div class="pt-4 pb-1" id="product-tab-description">
-                            <div class="row">
-                                <div class="col-md-6">
-                                    <p class="mb-4">Lorem ipsum dolor sit amet, consectetur adipiscing elit,
-                                        sed do eiusmod tempor incididunt arcu cursus vitae congue mauris.
-                                        Sagittis id consectetur purus ut. Tellus rutrum tellus pelle Vel
-                                        pretium lectus quam id leo in vitae turpis massa.</p>
-                                    <ul class="list-type-check list-style-none pl-0">
-                                        <li>Nunc nec porttitor turpis. In eu risus enim. In vitae mollis elit.
-                                        </li>
-                                        <li>Vivamus finibus vel mauris ut vehicula.</li>
-                                        <li>Nullam a magna porttitor, dictum risus nec, faucibus sapien.</li>
-                                        <li>Ultrices eros in cursus turpis massa tincidunt ante in nibh mauris.
-                                        </li>
-                                    </ul>
-                                </div>
-                                <div class="col-md-6 mt-2">
-                                    <div class="banner banner-video product-video br-xs">
-                                        <figure class="banner-media">
-                                            <a href="#">
-                                                <img src="{{asset($filePath)}}/images/products/video-banner-610x300.jpg"
-                                                    alt="banner" width="610" height="300"
-                                                    style="background-color: #bebebe;">
-                                            </a>
-                                            <a class="btn-play-video btn-iframe"
-                                                href="assets/video/memory-of-a-woman.mp4"></a>
-                                        </figure>
-                                    </div>
-                                </div>
-                            </div>
-                            <div class="row cols-md-3 mt-5">
-                                <div class="mb-3">
-                                    <h5 class="sub-title font-weight-bold"><span class="mr-3">1.</span>Free
-                                        Shipping &amp; Return</h5>
-                                    <p class="detail pl-5">We offer free shipping for products on orders above
-                                        50$ and offer free delivery for all orders in US.</p>
-                                </div>
-                                <div class="mb-3">
-                                    <h5 class="sub-title font-weight-bold"><span>2.</span>Free and Easy Returns
-                                    </h5>
-                                    <p class="detail pl-5">We guarantee our products and you could get back all
-                                        of your money anytime you want in 30 days.</p>
-                                </div>
-                                <div class="mb-3">
-                                    <h5 class="sub-title font-weight-bold"><span>3.</span>Special Financing</h5>
-                                    <p class="detail pl-5">Get 20%-50% off items over 50$ for a month or over
-                                        250$ for a year with our special credit card.</p>
-                                </div>
-                            </div>
-                        </div>
-                    </section>
-
-                    <section class="review-section">
-                        <div class="title-link-wrapper no-link">
-                            <h2 class="title title-link">Customer Reviews</h2>
-                        </div>
-                        <div class="pt-4 pb-1" id="product-tab-reviews">
-                            <div class="row mb-4">
-                                <div class="col-xl-4 col-lg-5 mb-4">
-                                    <div class="ratings-wrapper">
-                                        <div class="avg-rating-container">
-                                            <h4 class="avg-mark font-weight-bolder ls-50">3.3</h4>
-                                            <div class="avg-rating">
-                                                <p class="text-dark mb-1">Average Rating</p>
-                                                <div class="ratings-container">
-                                                    <div class="ratings-full">
-                                                        <span class="ratings" style="width: 60%;"></span>
-                                                        <span class="tooltiptext tooltip-top"></span>
-                                                    </div>
-                                                    <a href="#" class="rating-reviews">(3 Reviews)</a>
-                                                </div>
-                                            </div>
-                                        </div>
-                                        <div class="ratings-value d-flex align-items-center text-dark ls-25">
-                                            <span
-                                                class="text-dark font-weight-bold">66.7%</span>Recommended<span
-                                                class="count">(2 of 3)</span>
-                                        </div>
-                                        <div class="ratings-list">
-                                            <div class="ratings-container">
-                                                <div class="ratings-full">
-                                                    <span class="ratings" style="width: 100%;"></span>
-                                                    <span class="tooltiptext tooltip-top"></span>
-                                                </div>
-                                                <div class="progress-bar progress-bar-sm ">
-                                                    <span></span>
-                                                </div>
-                                                <div class="progress-value">
-                                                    <mark>70%</mark>
-                                                </div>
-                                            </div>
-                                            <div class="ratings-container">
-                                                <div class="ratings-full">
-                                                    <span class="ratings" style="width: 80%;"></span>
-                                                    <span class="tooltiptext tooltip-top"></span>
-                                                </div>
-                                                <div class="progress-bar progress-bar-sm ">
-                                                    <span></span>
-                                                </div>
-                                                <div class="progress-value">
-                                                    <mark>30%</mark>
-                                                </div>
-                                            </div>
-                                            <div class="ratings-container">
-                                                <div class="ratings-full">
-                                                    <span class="ratings" style="width: 60%;"></span>
-                                                    <span class="tooltiptext tooltip-top"></span>
-                                                </div>
-                                                <div class="progress-bar progress-bar-sm ">
-                                                    <span></span>
-                                                </div>
-                                                <div class="progress-value">
-                                                    <mark>40%</mark>
-                                                </div>
-                                            </div>
-                                            <div class="ratings-container">
-                                                <div class="ratings-full">
-                                                    <span class="ratings" style="width: 40%;"></span>
-                                                    <span class="tooltiptext tooltip-top"></span>
-                                                </div>
-                                                <div class="progress-bar progress-bar-sm ">
-                                                    <span></span>
-                                                </div>
-                                                <div class="progress-value">
-                                                    <mark>0%</mark>
-                                                </div>
-                                            </div>
-                                            <div class="ratings-container">
-                                                <div class="ratings-full">
-                                                    <span class="ratings" style="width: 20%;"></span>
-                                                    <span class="tooltiptext tooltip-top"></span>
-                                                </div>
-                                                <div class="progress-bar progress-bar-sm ">
-                                                    <span></span>
-                                                </div>
-                                                <div class="progress-value">
-                                                    <mark>0%</mark>
-                                                </div>
-                                            </div>
-                                        </div>
-                                    </div>
-                                </div>
-                                <div class="col-xl-8 col-lg-7 mb-4">
-                                    <div class="review-form-wrapper">
-                                        <h3 class="title tab-pane-title font-weight-bold mb-1">Submit Your
-                                            Review</h3>
-                                        <p class="mb-3">Your email address will not be published. Required
-                                            fields are marked *</p>
-                                        <form action="#" method="POST" class="review-form">
-                                            <div class="rating-form">
-                                                <label for="rating">Your Rating Of This Product :</label>
-                                                <span class="rating-stars">
-                                                    <a class="star-1" href="#">1</a>
-                                                    <a class="star-2" href="#">2</a>
-                                                    <a class="star-3" href="#">3</a>
-                                                    <a class="star-4" href="#">4</a>
-                                                    <a class="star-5" href="#">5</a>
-                                                </span>
-                                                <select name="rating" id="rating" required=""
-                                                    style="display: none;">
-                                                    <option value="">Rate…</option>
-                                                    <option value="5">Perfect</option>
-                                                    <option value="4">Good</option>
-                                                    <option value="3">Average</option>
-                                                    <option value="2">Not that bad</option>
-                                                    <option value="1">Very poor</option>
-                                                </select>
-                                            </div>
-                                            <textarea cols="30" rows="6" placeholder="Write Your Review Here..."
-                                                class="form-control" id="review"></textarea>
-                                            <div class="row gutter-md">
-                                                <div class="col-md-6">
-                                                    <input type="text" class="form-control"
-                                                        placeholder="Your Name" id="author">
-                                                </div>
-                                                <div class="col-md-6">
-                                                    <input type="text" class="form-control"
-                                                        placeholder="Your Email" id="email_1">
-                                                </div>
-                                            </div>
-                                            <div class="form-group">
-                                                <input type="checkbox" class="custom-checkbox"
-                                                    id="save-checkbox">
-                                                <label for="save-checkbox">Save my name, email, and website in
-                                                    this browser for the next time I comment.</label>
-                                            </div>
-                                            <button type="submit" class="btn btn-dark">Submit Review</button>
-                                        </form>
-                                    </div>
-                                </div>
-                            </div>
-                        </div>
-                    </section>
+            <!-- LEFT PANEL: UNIFORM ACCURATE ASPECT-RATIO WINDOW GALLERY -->
+            <div class="col-md-6">
+                <div class="gallery-main" id="zoomContainer">
+                    <img src="{{ $images[0] }}" alt="{{ $product->name }}" id="mainProductImage">
                 </div>
-                <!-- End of Main Content -->
-                <aside class="sidebar product-sidebar sidebar-fixed right-sidebar sticky-sidebar-wrapper">
-                    <div class="sidebar-overlay"></div>
-                    <a class="sidebar-close" href="#"><i class="close-icon"></i></a>
-                    <a href="#" class="sidebar-toggle d-flex d-lg-none"><i class="fas fa-chevron-left"></i></a>
-                    <div class="sidebar-content scrollable">
-                        <div class="sticky-sidebar">
-                            <div class="widget widget-icon-box mb-6">
-                                <div class="icon-box icon-box-side">
-                                    <span class="icon-box-icon text-dark">
-                                        <i class="w-icon-truck"></i>
-                                    </span>
-                                    <div class="icon-box-content">
-                                        <h4 class="icon-box-title">Free Shipping & Returns</h4>
-                                        <p>For all orders over $99</p>
-                                    </div>
-                                </div>
-                                <div class="icon-box icon-box-side">
-                                    <span class="icon-box-icon text-dark">
-                                        <i class="w-icon-bag"></i>
-                                    </span>
-                                    <div class="icon-box-content">
-                                        <h4 class="icon-box-title">Secure Payment</h4>
-                                        <p>We ensure secure payment</p>
-                                    </div>
-                                </div>
-                                <div class="icon-box icon-box-side">
-                                    <span class="icon-box-icon text-dark">
-                                        <i class="w-icon-money"></i>
-                                    </span>
-                                    <div class="icon-box-content">
-                                        <h4 class="icon-box-title">Money Back Guarantee</h4>
-                                        <p>Any back within 30 days</p>
-                                    </div>
-                                </div>
-                            </div>
-                            <!-- End of Widget Icon Box -->
 
-                            <div class="widget widget-banner mb-9">
-                                <div class="banner banner-fixed br-sm">
-                                    <figure>
-                                        <img src="{{asset($filePath)}}/images/shop/banner3.jpg" alt="Banner" width="266"
-                                            height="220" style="background-color: #1D2D44;" />
-                                    </figure>
-                                    <div class="banner-content">
-                                        <div class="banner-price-info font-weight-bolder text-white lh-1 ls-25">
-                                            40<sup class="font-weight-bold">%</sup><sub
-                                                class="font-weight-bold text-uppercase ls-25">Off</sub>
-                                        </div>
-                                        <h4
-                                            class="banner-subtitle text-white font-weight-bolder text-uppercase mb-0">
-                                            Ultimate Sale</h4>
-                                    </div>
-                                </div>
-                            </div>
-                            <!-- End of Widget Banner -->
+                <!-- Responsive Swiper Slider for Thumbnails -->
+                @if(count($images) > 1)
+                    <div class="thumb-swiper-container">
+                        @if(count($images) > 3)
+                            <div class="thumb-nav-btn thumb-nav-prev" id="thumbPrevBtn"><i class="fas fa-chevron-left"></i></div>
+                            <div class="thumb-nav-btn thumb-nav-next" id="thumbNextBtn"><i class="fas fa-chevron-right"></i></div>
+                        @endif
 
-                            <div class="widget widget-products">
-                                <div class="title-link-wrapper mb-2">
-                                    <h4 class="title title-link font-weight-bold">More Products</h4>
-                                </div>
-
-                                <div class="swiper nav-top">
-                                    <div class="swiper-container swiper-theme nav-top" data-swiper-options = "{
-                                        'slidesPerView': 1,
-                                        'spaceBetween': 20,
-                                        'navigation': {
-                                            'prevEl': '.swiper-button-prev',
-                                            'nextEl': '.swiper-button-next'
-                                        }
-                                    }">
-                                        <div class="swiper-wrapper">
-                                            <div class="widget-col swiper-slide">
-                                                <div class="product product-widget">
-                                                    <figure class="product-media">
-                                                        <a href="#">
-                                                            <img src="{{asset($filePath)}}/images/shop/13.jpg" alt="Product"
-                                                                width="100" height="113" />
-                                                        </a>
-                                                    </figure>
-                                                    <div class="product-details">
-                                                        <h4 class="product-name">
-                                                            <a href="#">Smart Watch</a>
-                                                        </h4>
-                                                        <div class="ratings-container">
-                                                            <div class="ratings-full">
-                                                                <span class="ratings" style="width: 100%;"></span>
-                                                                <span class="tooltiptext tooltip-top"></span>
-                                                            </div>
-                                                        </div>
-                                                        <div class="product-price">$80.00 - $90.00</div>
-                                                    </div>
-                                                </div>
-                                                <div class="product product-widget">
-                                                    <figure class="product-media">
-                                                        <a href="#">
-                                                            <img src="{{asset($filePath)}}/images/shop/14.jpg" alt="Product"
-                                                                width="100" height="113" />
-                                                        </a>
-                                                    </figure>
-                                                    <div class="product-details">
-                                                        <h4 class="product-name">
-                                                            <a href="#">Sky Medical Facility</a>
-                                                        </h4>
-                                                        <div class="ratings-container">
-                                                            <div class="ratings-full">
-                                                                <span class="ratings" style="width: 80%;"></span>
-                                                                <span class="tooltiptext tooltip-top"></span>
-                                                            </div>
-                                                        </div>
-                                                        <div class="product-price">$58.00</div>
-                                                    </div>
-                                                </div>
-                                                <div class="product product-widget">
-                                                    <figure class="product-media">
-                                                        <a href="#">
-                                                            <img src="{{asset($filePath)}}/images/shop/15.jpg" alt="Product"
-                                                                width="100" height="113" />
-                                                        </a>
-                                                    </figure>
-                                                    <div class="product-details">
-                                                        <h4 class="product-name">
-                                                            <a href="#">Black Stunt Motor</a>
-                                                        </h4>
-                                                        <div class="ratings-container">
-                                                            <div class="ratings-full">
-                                                                <span class="ratings" style="width: 60%;"></span>
-                                                                <span class="tooltiptext tooltip-top"></span>
-                                                            </div>
-                                                        </div>
-                                                        <div class="product-price">$374.00</div>
-                                                    </div>
-                                                </div>
-                                            </div>
-                                            <div class="widget-col swiper-slide">
-                                                <div class="product product-widget">
-                                                    <figure class="product-media">
-                                                        <a href="#">
-                                                            <img src="{{asset($filePath)}}/images/shop/16.jpg" alt="Product"
-                                                                width="100" height="113" />
-                                                        </a>
-                                                    </figure>
-                                                    <div class="product-details">
-                                                        <h4 class="product-name">
-                                                            <a href="#">Skate Pan</a>
-                                                        </h4>
-                                                        <div class="ratings-container">
-                                                            <div class="ratings-full">
-                                                                <span class="ratings" style="width: 100%;"></span>
-                                                                <span class="tooltiptext tooltip-top"></span>
-                                                            </div>
-                                                        </div>
-                                                        <div class="product-price">$278.00</div>
-                                                    </div>
-                                                </div>
-                                                <div class="product product-widget">
-                                                    <figure class="product-media">
-                                                        <a href="#">
-                                                            <img src="{{asset($filePath)}}/images/shop/17.jpg" alt="Product"
-                                                                width="100" height="113" />
-                                                        </a>
-                                                    </figure>
-                                                    <div class="product-details">
-                                                        <h4 class="product-name">
-                                                            <a href="#">Modern Cooker</a>
-                                                        </h4>
-                                                        <div class="ratings-container">
-                                                            <div class="ratings-full">
-                                                                <span class="ratings" style="width: 80%;"></span>
-                                                                <span class="tooltiptext tooltip-top"></span>
-                                                            </div>
-                                                        </div>
-                                                        <div class="product-price">$324.00</div>
-                                                    </div>
-                                                </div>
-                                                <div class="product product-widget">
-                                                    <figure class="product-media">
-                                                        <a href="#">
-                                                            <img src="{{asset($filePath)}}/images/shop/18.jpg" alt="Product"
-                                                                width="100" height="113" />
-                                                        </a>
-                                                    </figure>
-                                                    <div class="product-details">
-                                                        <h4 class="product-name">
-                                                            <a href="#">CT Machine</a>
-                                                        </h4>
-                                                        <div class="ratings-container">
-                                                            <div class="ratings-full">
-                                                                <span class="ratings" style="width: 100%;"></span>
-                                                                <span class="tooltiptext tooltip-top"></span>
-                                                            </div>
-                                                        </div>
-                                                        <div class="product-price">$236.00</div>
-                                                    </div>
-                                                </div>
-                                            </div>
-                                        </div>
-                                        <button class="swiper-button-next"></button>
-                                        <button class="swiper-button-prev"></button>
+                        <div class="swiper thumb-swiper" id="productThumbSwiper">
+                            <div class="swiper-wrapper">
+                                @foreach($images as $index => $image)
+                                    <div class="swiper-slide {{ $loop->first ? 'swiper-slide-thumb-active' : '' }}" data-src="{{ $image }}">
+                                        <img src="{{ $image }}" alt="{{ $product->name }} {{ $index + 1 }}">
                                     </div>
-                                </div>
+                                @endforeach
                             </div>
                         </div>
                     </div>
-                </aside>
-                <!-- End of Sidebar -->
+                @endif
+            </div>
+
+            <!-- RIGHT PANEL: DETAILS & CART FORM -->
+            <div class="col-md-6">
+                <h1 class="product-title fw-bold mb-3" style="font-size: 1.75rem;">{{ $product->name }}</h1>
+
+                @if($product->sku)
+                    <p class="text-muted small mb-2 sku">SKU: <span>{{ $product->sku }}</span></p>
+                @endif
+
+                <!-- Retail Pricing & Inventory Status Block -->
+                <div class="my-3 product-quantity d-flex align-items-center flex-wrap gap-2">
+                    <span class="price-tag new-price" id="displayProductPrice">
+                        ৳ {{ number_format($product->sale_price, 2) }}
+                    </span>
+
+                    <span class="text-decoration-line-through text-muted del ms-2 {{ $isSale ? '' : 'd-none' }}" id="displayRegularPrice">
+                        ৳ {{ number_format($product->regular_price, 2) }}
+                    </span>
+
+                    <span class="badge bg-success save-money ms-2 {{ $isSale ? '' : 'd-none' }}" id="displaySaveMoney">
+                        Save: ৳ {{ number_format($product->regular_price - $product->sale_price, 2) }}
+                    </span>
+
+                    <span class="status-badge ms-3 fw-semibold {{ $stock <= 0 ? 'text-danger' : 'text-success' }}" id="displayStockStatus">
+                        @if($stock <= 0) Out of Stock @else In stock ({{ $stock }}) @endif
+                    </span>
+                </div>
+
+                <!-- Bounded Variant Selector Group -->
+                <form class="attribute_form mb-4" id="productDetailsForm">
+                    @csrf
+                    <input type="hidden" name="product_id" value="{{ $product->id }}">
+                    <input type="hidden" name="id" value="{{ $product->id }}">
+                    <input type="hidden" name="sku" id="productSkuInput" value="{{ $product->sku }}">
+                    <input type="hidden" name="qty" value="1" class="h_qty" id="formQty">
+
+                    {{-- Dynamic Attributes --}}
+                    @if (count($attributes) > 0)
+                        @foreach ($attributes as $attrName => $items)
+                            <div class="variant-group mb-3" data-attr-name="{{ $attrName }}">
+                                <div class="size-section-label fw-bold mb-2">
+                                    {{ ucfirst($attrName) }}: <span class="variant-name text-primary"></span>
+                                </div>
+
+                                <div class="size-border-box d-flex flex-wrap gap-2">
+                                    @foreach ($items as $itemId => $itemData)
+                                        <label class="size-option variant-item {{ $loop->first ? 'active' : '' }}" style="cursor: pointer;">
+                                            <input type="radio" class="attr_checkbox d-none" name="attributes[{{ $attrName }}]" value="{{ $itemId }}" data-attr-title="{{ $itemData['name'] }}" {{ $loop->first ? 'checked' : '' }}>
+                                            @if(!empty($itemData['image']))
+                                                <img src="{{ $itemData['image'] }}" alt="{{ $itemData['name'] }}" style="width:22px;height:22px;object-fit:cover;border-radius:2px;margin-right:4px;">
+                                            @endif
+                                            {{ ucfirst($itemData['name']) }}
+                                        </label>
+                                    @endforeach
+                                </div>
+                            </div>
+                        @endforeach
+                    @endif
+
+                    <!-- Actions -->
+                    <div class="d-flex flex-wrap gap-3 align-items-center mt-4">
+                        {{-- Quantity Selector --}}
+                        <div class="qty-container product-cart {{ $stock <= 0 ? 'd-none' : '' }}">
+                            <div class="qty-btn" id="qtyDecrement">−</div>
+                            <input type="text" class="qty-input qty-val text-center border-0 fw-bold" id="qtyDisplay" value="1" readonly style="width: 44px; background: transparent;">
+                            <div class="qty-btn" id="qtyIncrement">+</div>
+                        </div>
+
+                        {{-- Dynamic Cart Buttons --}}
+                        <button type="button" class="btn btn-cart-custom add-to-cart flex-grow-1 flex-md-grow-0 product-cart {{ $stock <= 0 ? 'd-none' : '' }}" id="btnAddToCart" data-id="{{ $product->id }}" data-stock="{{ $stock }}">
+                            <i class="fa-solid fa-cart-plus me-1"></i> + ADD TO CART
+                        </button>
+                        <button type="button" class="btn btn-buy-custom buy-now flex-grow-1 flex-md-grow-0 product-cart {{ $stock <= 0 ? 'd-none' : '' }}" id="btnBuyNow" data-id="{{ $product->id }}" data-stock="{{ $stock }}">
+                            <i class="fa-solid fa-bolt me-1"></i> BUY NOW
+                        </button>
+
+                        <button type="button" class="btn btn-danger disabled product-cart-out w-100 {{ $stock > 0 ? 'd-none' : '' }}" style="background-color: #dc3545; border-color: #dc3545;">
+                            OUT OF STOCK
+                        </button>
+                    </div>
+                </form>
+
+                <!-- Social Share -->
+                @php
+                    $cleanDesc = Str::limit(strip_tags($product->description), 150);
+                    $shareImage = $mainImage;
+                    $currentUrl = urlencode(route('product.show', $product->slug));
+                    $productName = urlencode($product->name);
+                    $productDesc = urlencode($cleanDesc);
+                    $productImg = urlencode($shareImage);
+                @endphp
+
+                <div class="minimal-share d-flex align-items-center gap-2 mt-4 pt-3 border-top">
+                    <span class="small text-muted fw-bold me-2">Share:</span>
+                    <a href="https://www.facebook.com/sharer/sharer.php?u={{ $currentUrl }}" target="_blank" class="btn btn-sm btn-outline-secondary rounded-circle" style="width:34px;height:34px;padding:6px;" title="Share on Facebook">
+                        <i class="fa-brands fa-facebook-f"></i>
+                    </a>
+                    <a href="https://twitter.com/intent/tweet?url={{ $currentUrl }}&text={{ $productName }}" target="_blank" class="btn btn-sm btn-outline-secondary rounded-circle" style="width:34px;height:34px;padding:6px;" title="Share on X">
+                        <i class="fa-brands fa-x-twitter"></i>
+                    </a>
+                    <a href="https://pinterest.com/pin/create/button/?url={{ $currentUrl }}&media={{ $productImg }}&description={{ $productName }}" target="_blank" class="btn btn-sm btn-outline-secondary rounded-circle" style="width:34px;height:34px;padding:6px;" title="Share on Pinterest">
+                        <i class="fa-brands fa-pinterest-p"></i>
+                    </a>
+                    <a href="https://www.linkedin.com/shareArticle?mini=true&url={{ $currentUrl }}&title={{ $productName }}&summary={{ $productDesc }}" target="_blank" class="btn btn-sm btn-outline-secondary rounded-circle" style="width:34px;height:34px;padding:6px;" title="Share on LinkedIn">
+                        <i class="fa-brands fa-linkedin-in"></i>
+                    </a>
+                </div>
             </div>
         </div>
+
+        <!-- LOWER SECTION: DESCRIPTION & SPECS -->
+        <div class="desc-section">
+            <ul class="nav nav-tabs border-bottom" id="prodTabs" role="tablist">
+                <li class="nav-item" role="presentation">
+                    <button class="nav-link active fw-bold" id="desc-tab" data-bs-toggle="tab" data-bs-target="#tab-description" type="button" role="tab">Description</button>
+                </li>
+                @if(!empty($specs))
+                    <li class="nav-item" role="presentation">
+                        <button class="nav-link fw-bold" id="specs-tab" data-bs-toggle="tab" data-bs-target="#tab-specs" type="button" role="tab">Specifications</button>
+                    </li>
+                @endif
+                <li class="nav-item" role="presentation">
+                    <button class="nav-link fw-bold" id="reviews-tab" data-bs-toggle="tab" data-bs-target="#tab-reviews" type="button" role="tab">Reviews ({{ $reviewCount }})</button>
+                </li>
+            </ul>
+
+            <div class="tab-content pt-4" id="prodTabsContent">
+                <div class="tab-pane fade show active" id="tab-description" role="tabpanel">
+                    <div class="desc-content">
+                        {!! $product->description !!}
+                    </div>
+                </div>
+
+                @if(!empty($specs))
+                    <div class="tab-pane fade" id="tab-specs" role="tabpanel">
+                        <table class="table table-bordered" style="max-width: 600px;">
+                            <tbody>
+                                @foreach($specs as $key => $val)
+                                    <tr>
+                                        <th class="bg-light" style="width: 35%;">{{ $key }}</th>
+                                        <td>{{ $val }}</td>
+                                    </tr>
+                                @endforeach
+                            </tbody>
+                        </table>
+                    </div>
+                @endif
+
+                <div class="tab-pane fade" id="tab-reviews" role="tabpanel">
+                    @forelse($reviews as $rev)
+                        <div class="border-bottom pb-3 mb-3">
+                            <div class="d-flex align-items-center gap-2 mb-1">
+                                <strong>{{ $rev->customer_name ?? 'Customer' }}</strong>
+                                <span class="text-warning">
+                                    @for($i=1; $i<=5; $i++)
+                                        <i class="fa-{{ $i <= $rev->rating ? 'solid' : 'regular' }} fa-star"></i>
+                                    @endfor
+                                </span>
+                                <small class="text-muted ms-auto">{{ $rev->created_at->format('M d, Y') }}</small>
+                            </div>
+                            <p class="mb-0 text-secondary">{{ $rev->comment }}</p>
+                        </div>
+                    @empty
+                        <p class="text-muted">No reviews yet for this product.</p>
+                    @endforelse
+                </div>
+            </div>
+        </div>
+
+        <!-- Related Products -->
+        @php
+            $related_items = $related_products ?? $relatedProducts ?? collect();
+        @endphp
+        @if($related_items && $related_items->count() > 0)
+            <div class="row mt-5">
+                <div class="col-12">
+                    <div class="sec-head" data-aos="fade-up">
+                        <h2>Related Products</h2>
+                    </div>
+                    <div class="row g-3">
+                        @foreach($related_items->take(4) as $relatedProduct)
+                            <div class="col-6 col-md-3 product-col" data-aos="fade-up">
+                                @include($filePath . '.partials.product-item', ['product' => $relatedProduct])
+                            </div>
+                        @endforeach
+                    </div>
+                </div>
+            </div>
+        @endif
     </div>
-    <!-- End of Page Content -->
 
     @push('js')
+        @if($product->has_variant && $product->variants)
+            <script id="product-variants-json" type="application/json">
+                {!! json_encode($product->variants->map(function($v) {
+                    return [
+                        'id' => $v->id,
+                        'sku' => $v->variant_sku,
+                        'price' => $v->final_price ?? $v->variant_price,
+                        'regular_price' => $v->variant_price,
+                        'stock' => $v->variant_stock,
+                        'attributes' => $v->variantItems->pluck('attribute_item_id')->toArray()
+                    ];
+                })) !!}
+            </script>
+        @endif
+
+        <script>
+            // GTM view_item
+            if (typeof dataLayer !== 'undefined') {
+                dataLayer.push({ ecommerce: null });
+                dataLayer.push({
+                    'event': 'view_item',
+                    'ecommerce': {
+                        'currency': 'BDT',
+                        'value': {{ $product->sale_price ?? 0 }},
+                        'items': [{
+                            'item_id': '{{ $productId }}',
+                            'item_name': '{{ $product->name }}',
+                            'item_category': '{{ $product->category->name ?? '' }}',
+                            'price': {{ $product->sale_price ?? 0 }},
+                            'quantity': 1
+                        }]
+                    }
+                });
+            }
+
+            $(document).ready(function () {
+                // Micro-Thumbnails Swiper
+                if ($('#productThumbSwiper').length && typeof Swiper !== 'undefined') {
+                    new Swiper('#productThumbSwiper', {
+                        slidesPerView: 4,
+                        spaceBetween: 10,
+                        watchSlidesProgress: true,
+                        navigation: {
+                            nextEl: '#thumbNextBtn',
+                            prevEl: '#thumbPrevBtn',
+                        },
+                        breakpoints: {
+                            320: { slidesPerView: 3, spaceBetween: 8 },
+                            480: { slidesPerView: 4, spaceBetween: 10 }
+                        }
+                    });
+                }
+
+                // Thumbnail click image swap
+                $(document).on('click', '#productThumbSwiper .swiper-slide', function () {
+                    $('#productThumbSwiper .swiper-slide').removeClass('swiper-slide-thumb-active');
+                    $(this).addClass('swiper-slide-thumb-active');
+                    var newSrc = $(this).data('src');
+                    if (newSrc) {
+                        $('#mainProductImage').attr('src', newSrc);
+                    }
+                });
+
+                // Zoom effect
+                var zoomContainer = document.getElementById('zoomContainer');
+                var mainImg = document.getElementById('mainProductImage');
+                if (zoomContainer && mainImg) {
+                    zoomContainer.addEventListener('mousemove', function(e) {
+                        var rect = zoomContainer.getBoundingClientRect();
+                        var x = ((e.clientX - rect.left) / rect.width) * 100;
+                        var y = ((e.clientY - rect.top) / rect.height) * 100;
+                        mainImg.style.transformOrigin = x + '% ' + y + '%';
+                    });
+                    zoomContainer.addEventListener('mouseenter', function() {
+                        this.classList.add('zoomed');
+                    });
+                    zoomContainer.addEventListener('mouseleave', function() {
+                        this.classList.remove('zoomed');
+                        mainImg.style.transformOrigin = 'center center';
+                    });
+                }
+
+                // Quantity control
+                var currentStock = parseInt('{{ $stock }}') || 9999;
+                $('#qtyIncrement').on('click', function () {
+                    var val = parseInt($('#qtyDisplay').val()) || 1;
+                    if (val < currentStock) {
+                        $('#qtyDisplay').val(val + 1);
+                        $('#formQty').val(val + 1);
+                    } else {
+                        toastr.warning('Cannot exceed available stock (' + currentStock + ').');
+                    }
+                });
+                $('#qtyDecrement').on('click', function () {
+                    var val = parseInt($('#qtyDisplay').val()) || 1;
+                    if (val > 1) {
+                        $('#qtyDisplay').val(val - 1);
+                        $('#formQty').val(val - 1);
+                    }
+                });
+
+                // Client-side variants selection
+                var variantsData = [];
+                var variantsTag = document.getElementById('product-variants-json');
+                if (variantsTag) {
+                    try {
+                        variantsData = JSON.parse(variantsTag.textContent);
+                    } catch (e) {}
+                }
+
+                function updateSelectedVariant() {
+                    var selectedAttrIds = [];
+                    $('.variant-group').each(function () {
+                        var $group = $(this);
+                        var checkedRadio = $group.find('input[type="radio"]:checked');
+                        var labelText = checkedRadio.data('attr-title') || '';
+                        $group.find('.variant-name').text(labelText);
+                        var val = parseInt(checkedRadio.val());
+                        if (!isNaN(val)) {
+                            selectedAttrIds.push(val);
+                        }
+                    });
+
+                    if (variantsData.length > 0 && selectedAttrIds.length > 0) {
+                        var match = variantsData.find(function (v) {
+                            return selectedAttrIds.every(function (id) {
+                                return v.attributes.indexOf(id) !== -1;
+                            });
+                        });
+
+                        if (match) {
+                            currentStock = parseInt(match.stock) || 0;
+                            var salePrice = parseFloat(match.price) || 0;
+                            var regPrice = parseFloat(match.regular_price) || 0;
+
+                            $('#displayProductPrice').text('৳ ' + salePrice.toFixed(2));
+                            if (regPrice > salePrice) {
+                                $('#displayRegularPrice').removeClass('d-none').text('৳ ' + regPrice.toFixed(2));
+                                $('#displaySaveMoney').removeClass('d-none').text('Save: ৳ ' + (regPrice - salePrice).toFixed(2));
+                            } else {
+                                $('#displayRegularPrice, #displaySaveMoney').addClass('d-none');
+                            }
+
+                            if (match.sku) {
+                                $('.sku span').text(match.sku);
+                                $('#productSkuInput').val(match.sku);
+                            }
+
+                            if (currentStock <= 0) {
+                                $('.product-cart').addClass('d-none');
+                                $('.product-cart-out').removeClass('d-none');
+                                $('#displayStockStatus').text('Out of Stock').removeClass('text-success').addClass('text-danger');
+                            } else {
+                                $('.product-cart').removeClass('d-none');
+                                $('.product-cart-out').addClass('d-none');
+                                $('#displayStockStatus').text('In stock (' + currentStock + ')').removeClass('text-danger').addClass('text-success');
+                            }
+                        }
+                    }
+                }
+
+                $(document).on('change', '.variant-group input[type="radio"]', function () {
+                    $(this).closest('.size-border-box').find('.variant-item').removeClass('active');
+                    $(this).closest('.variant-item').addClass('active');
+                    updateSelectedVariant();
+                });
+
+                updateSelectedVariant();
+
+                // Add to Cart & Buy Now Submit Handler
+                function handleCartSubmit(isBuyNow) {
+                    var formData = $('#productDetailsForm').serialize();
+                    var $btn = isBuyNow ? $('#btnBuyNow') : $('#btnAddToCart');
+                    $btn.prop('disabled', true);
+
+                    $.ajax({
+                        url: window.VelorionRoutes.cartAdd,
+                        type: 'POST',
+                        data: formData,
+                        success: function (res) {
+                            $btn.prop('disabled', false);
+                            if (res.status === 'success' || res.success) {
+                                $('.cart-dot').text(res.cart_count || res.count || (parseInt($('.cart-dot').first().text() || 0) + 1));
+                                toastr.success(res.message || 'Added to cart!');
+                                if (isBuyNow) {
+                                    window.location.href = window.VelorionRoutes.checkout;
+                                }
+                            } else {
+                                toastr.error(res.message || 'Could not add to cart.');
+                            }
+                        },
+                        error: function (xhr) {
+                            $btn.prop('disabled', false);
+                            var msg = 'An error occurred.';
+                            if (xhr.responseJSON && xhr.responseJSON.message) {
+                                msg = xhr.responseJSON.message;
+                            }
+                            toastr.error(msg);
+                        }
+                    });
+                }
+
+                $('#btnAddToCart').on('click', function (e) {
+                    e.preventDefault();
+                    handleCartSubmit(false);
+                });
+
+                $('#btnBuyNow').on('click', function (e) {
+                    e.preventDefault();
+                    handleCartSubmit(true);
+                });
+            });
+        </script>
     @endpush
 </x-frontend-layout>

@@ -6,242 +6,192 @@
     <meta name="viewport" content="width=device-width, initial-scale=1">
     <meta name="csrf-token" content="{{ csrf_token() }}">
 
-    {{-- <title>{{ $title ?? config('app.name', 'Laravel') }}</title> --}}
+    <title>{{ $title ?? ($settings->company_name ?? config('app.name', 'Laravel')) }}</title>
 
     {!! $seotags ?? '' !!}
 	{!! $breadcrumbs ?? '' !!}
 	{!! $jsonld ?? '' !!}
 
     <!-- Favicon -->
-    <link rel="icon" type="image/png" href="{{asset($filePath)}}/images/icons/favicon.png">
+    @if(isset($settings) && $settings && $settings->favicon)
+    <link rel="icon" type="image/png" href="{{ asset($settings->favicon) }}">
+    <link href="{{ asset($settings->favicon) }}" rel="shortcut icon">
+    <link href="{{ asset($settings->favicon) }}" rel="apple-touch-icon-precomposed">
+    @else
+    <link rel="icon" type="image/png" href="{{ asset($filePath . '/images/icons/favicon.png') }}">
+    @endif
 
-    <!-- WebFont.js -->
-    <script>
-        WebFontConfig = {
-            google: {
-                families: ['Poppins:400,500,600,700']
-            }
-        };
-        (function(d) {
-            var wf = d.createElement('script'),
-                s = d.scripts[0];
-            wf.src = '{{asset($filePath)}}/js/webfont.js';
-            wf.async = true;
-            s.parentNode.insertBefore(wf, s);
-        })(document);
-    </script>
-
-    <link rel="preload" href="{{asset($filePath)}}/vendor/fontawesome-free/webfonts/fa-regular-400.woff2" as="font" type="font/woff2" crossorigin="anonymous">
-    <link rel="preload" href="{{asset($filePath)}}/vendor/fontawesome-free/webfonts/fa-solid-900.woff2" as="font" type="font/woff2" crossorigin="anonymous">
-    <link rel="preload" href="{{asset($filePath)}}/vendor/fontawesome-free/webfonts/fa-brands-400.woff2" as="font" type="font/woff2" crossorigin="anonymous">
-    <link rel="preload" href="{{asset($filePath)}}/fonts/wolmart87d5.woff?png09e" as="font" type="font/woff" crossorigin="anonymous">
-
-    <!-- Vendor CSS -->
-    <link rel="stylesheet" type="text/css" href="{{asset($filePath)}}/vendor/fontawesome-free/css/all.min.css">
-    <link rel="stylesheet" type="text/css" href="{{asset($filePath)}}/vendor/animate/animate.min.css">
-
-    <!-- Plugin CSS -->
-    <link rel="stylesheet" type="text/css" href="{{asset($filePath)}}/vendor/magnific-popup/magnific-popup.min.css">
-    <link rel="stylesheet" href="{{asset($filePath)}}/vendor/swiper/swiper-bundle.min.css">
-    <link rel="stylesheet" type="text/css" href="{{asset($filePath)}}/vendor/photoswipe/photoswipe.min.css">
-    <link rel="stylesheet" type="text/css" href="{{asset($filePath)}}/vendor/photoswipe/default-skin/default-skin.min.css">
-
-    <!-- Default CSS -->
-    {{-- <link rel="stylesheet" type="text/css" href="{{asset($filePath)}}/css/style.min.css"> --}}
-    <link rel="stylesheet" type="text/css" href="{{asset($filePath)}}/css/custome.css">
+    <!-- Styles Sheets -->
+    <link href="{{ asset($filePath . '/plugins/fontawesome/css/all.css') }}" rel="stylesheet">
+    <link href="{{ asset($filePath . '/plugins/iziToast/iziToast.min.css') }}" rel="stylesheet">
+    <link href="{{ asset($filePath . '/css/bootstrap.min.css') }}" rel="stylesheet">
+    <link href="{{ asset($filePath . '/css/swiper-bundle.min.css') }}" rel="stylesheet">
+    <link href="{{ asset($filePath . '/css/toastr.min.css') }}" rel="stylesheet">
+    <link href="{{ asset($filePath . '/css/style.css') }}" rel="stylesheet">
 
     @stack('css')
+
+    <!-- FACEBOOK PIXEL -->
+    {!! $settings->fb_pixel ?? null !!}
+    <!-- GTM HEAD -->
+    {!! $settings->gtm_head ?? null !!}
 </head>
 
 <body>
+    <!-- GTM BODY -->
+    {!! $settings->gtm_body ?? null !!}
+
     <div class="page-wrapper">
         <!-- Start of Header -->
-        @include($viewsPath . '.partials.navbar')
+        @include($filePath . '.partials.navbar')
         <!-- End of Header -->
 
-
         <!-- Start of Main -->
-         <main class="main">
+        <main class="main">
             {{ $slot }}
         </main>
         <!-- End of Main -->
 
         <!-- Start of Footer -->
-        @include($viewsPath . '.partials.footer')
+        @include($filePath . '.partials.footer')
         <!-- End of Footer -->
     </div>
     <!-- End of Page Wrapper -->
 
-    @include($viewsPath . '.partials.theme-switcher')
-
-    <!-- Root element of PhotoSwipe. Must have class pswp -->
-    <div class="pswp" tabindex="-1" role="dialog" aria-hidden="true">
-
-        <!-- Background of PhotoSwipe. It's a separate element as animating opacity is faster than rgba(). -->
-        <div class="pswp__bg"></div>
-
-        <!-- Slides wrapper with overflow:hidden. -->
-        <div class="pswp__scroll-wrap">
-
-            <!-- Container that holds slides.
-			PhotoSwipe keeps only 3 of them in the DOM to save memory.
-			Don't modify these 3 pswp__item elements, data is added later on. -->
-            <div class="pswp__container">
-                <div class="pswp__item"></div>
-                <div class="pswp__item"></div>
-                <div class="pswp__item"></div>
-            </div>
-
-            <!-- Default (PhotoSwipeUI_Default) interface on top of sliding area. Can be changed. -->
-            <div class="pswp__ui pswp__ui--hidden">
-
-                <div class="pswp__top-bar">
-
-                    <!--  Controls are self-explanatory. Order can be changed. -->
-
-                    <div class="pswp__counter"></div>
-
-                    <button class="pswp__button pswp__button--close" aria-label="Close (Esc)"></button>
-                    <button class="pswp__button pswp__button--zoom" aria-label="Zoom in/out"></button>
-
-                    <div class="pswp__preloader">
-                        <div class="loading-spin"></div>
-                    </div>
-                </div>
-
-                <div class="pswp__share-modal pswp__share-modal--hidden pswp__single-tap">
-                    <div class="pswp__share-tooltip"></div>
-                </div>
-
-                <button class="pswp__button--arrow--left" aria-label="Previous (arrow left)"></button>
-                <button class="pswp__button--arrow--right" aria-label="Next (arrow right)"></button>
-
-                <div class="pswp__caption">
-                    <div class="pswp__caption__center"></div>
-                </div>
-            </div>
-        </div>
-    </div>
-    <!-- End of PhotoSwipe -->
+    <!-- Modals -->
+    @include($filePath . '.partials.modals')
+    @include($filePath . '.partials.social-button')
 
     <!-- Plugin JS File -->
-    <script data-cfasync="false" src="../../cdn-cgi/scripts/5c5dd728/cloudflare-static/email-decode.min.js"></script><script src="{{asset($filePath)}}/vendor/jquery/jquery.min.js"></script>
-    <script src="{{asset($filePath)}}/vendor/sticky/sticky.js"></script>
-    <script src="{{asset($filePath)}}/vendor/jquery.plugin/jquery.plugin.min.js"></script>
-    <script src="{{asset($filePath)}}/vendor/imagesloaded/imagesloaded.pkgd.min.js"></script>
-    <script src="{{asset($filePath)}}/vendor/magnific-popup/jquery.magnific-popup.min.js"></script>
-    <script src="{{asset($filePath)}}/vendor/swiper/swiper-bundle.min.js"></script>
-    <script src="{{asset($filePath)}}/vendor/zoom/jquery.zoom.js"></script>
-    <script src="{{asset($filePath)}}/vendor/photoswipe/photoswipe.js"></script>
-    <script src="{{asset($filePath)}}/vendor/photoswipe/photoswipe-ui-default.js"></script>
-
-    <!-- Main JS File -->
-    <script src="{{asset($filePath)}}/js/main.min.js"></script>
-    <script defer src="https://static.cloudflareinsights.com/beacon.min.js/vcd15cbe7772f49c399c6a5babf22c1241717689176015" integrity="sha512-ZpsOmlRQV6y907TI0dKBHq9Md29nnaEIPlkf84rnaERnq6zvWvPUqr2ft8M1aS28oN72PdrCzSjY4U6VaAw1EQ==" data-cf-beacon='{"version":"2024.11.0","token":"ecd4920e43e14654b78e65dbf8311922","r":1,"server_timing":{"name":{"cfCacheStatus":true,"cfEdge":true,"cfExtPri":true,"cfL4":true,"cfOrigin":true,"cfSpeedBrain":true},"location_startswith":null}}' crossorigin="anonymous"></script>
-    <script>(function(){function c(){var b=a.contentDocument||a.contentWindow.document;if(b){var d=b.createElement('script');d.innerHTML="window.__CF$cv$params={r:'9c189c47cdb6a138',t:'MTc2OTAxNzM3MA=='};var a=document.createElement('script');a.src='../../cdn-cgi/challenge-platform/h/b/scripts/jsd/d251aa49a8a3/maind41d.js';document.getElementsByTagName('head')[0].appendChild(a);";b.getElementsByTagName('head')[0].appendChild(d)}}if(document.body){var a=document.createElement('iframe');a.height=1;a.width=1;a.style.position='absolute';a.style.top=0;a.style.left=0;a.style.border='none';a.style.visibility='hidden';document.body.appendChild(a);if('loading'!==document.readyState)c();else if(window.addEventListener)document.addEventListener('DOMContentLoaded',c);else{var e=document.onreadystatechange||function(){};document.onreadystatechange=function(b){e(b);'loading'!==document.readyState&&(document.onreadystatechange=e,c())}}}})();</script></body>
+    <script src="{{ asset($filePath . '/js/jquery.min.js') }}"></script>
+    <script src="{{ asset($filePath . '/js/bootstrap.bundle.min.js') }}"></script>
+    <script src="{{ asset($filePath . '/js/swiper-bundle.min.js') }}"></script>
+    <script src="{{ asset($filePath . '/js/sweetalert.min.js') }}"></script>
+    <script src="{{ asset($filePath . '/plugins/iziToast/iziToast.min.js') }}"></script>
+    <script src="{{ asset($filePath . '/js/toastr.min.js') }}"></script>
 
     <script>
-        $(document).ready(function () {
+        window.VelorionRoutes = {
+            cartAdd: "{{ route('cart.add') }}",
+            cartMini: "{{ route('cart.mini') }}",
+            cartRemove: "{{ route('cart.remove', ':id') }}",
+            wishlistAdd: "{{ route('wishlist.add') }}",
+            compareAdd: "{{ route('compare.add') }}",
+            wishlistRemove: "{{ route('wishlist.remove', ':id') }}",
+            compareRemove: "{{ route('compare.remove', ':id') }}",
+            compareClear: "{{ route('compare.clear') }}",
+            shop: "{{ route('shop') }}",
+            cart: "{{ route('cart') }}",
+            checkout: "{{ route('checkout') }}",
+            compare: "{{ route('compare') }}",
+            wishlist: "{{ route('wishlist') }}",
+            searchSuggest: "{{ route('search.suggest') }}",
+            noImage: "{{ asset('images/no-image.jpg') }}",
+            csrfToken: "{{ csrf_token() }}",
+        };
 
-            // GLOBAL AJAX HELPER
-            function cartAjax(url, data = {}, method = 'POST') {
-                return $.ajax({ url, method, data });
+        toastr.options = {
+            closeButton: true,
+            progressBar: true,
+            positionClass: 'toast-bottom-left',
+            timeOut: 3000,
+            showMethod: 'slideDown',
+            hideMethod: 'slideUp',
+        };
+
+        // Theme 1 Global Add to Cart & Buy Now Handler
+        $(document).on('click', '.buy_now, .theme-add-to-cart', function (e) {
+            e.preventDefault();
+            var $btn = $(this);
+            var isBuyNow = $btn.hasClass('buy_now') || $btn.hasClass('order-now') || $btn.hasClass('buy-now');
+            var productId = $btn.attr('data-id') || $btn.attr('data-product-id') || $btn.data('id');
+            var hasVariant = $btn.data('has_variant') === true || $btn.data('has_variant') === 'true';
+            var slug = $btn.data('slug');
+
+            if (hasVariant && slug) {
+                window.location.href = "{{ url('/product') }}/" + slug;
+                return;
             }
 
-            // UPDATE MINI CART (inline, no separate function)
-            function updateMiniCart(res) {
-                $('.cart-count').text(res.count);
-                $('#mini-cart-products').html('');
+            var originalText = $btn.html();
+            $btn.prop('disabled', true);
 
-                if (res.count === 0) {
-                    $('#mini-cart-products').html('<p class="text-center p-3">Cart is empty</p>');
-                    $('#mini-cart-subtotal').text('$0.00');
-                    return;
+            $.ajax({
+                url: window.VelorionRoutes.cartAdd,
+                type: 'POST',
+                data: {
+                    _token: window.VelorionRoutes.csrfToken,
+                    id: productId,
+                    qty: 1
+                },
+                success: function (res) {
+                    $btn.prop('disabled', false);
+                    if (res.status === 'success' || res.success) {
+                        if (typeof res.count !== 'undefined') {
+                            $('.cart-dot').text(res.count);
+                        }
+                        $btn.addClass('in-cart active').attr('aria-pressed', 'true');
+                        if (!$btn.data('default-label')) {
+                            $btn.data('default-label', $.trim($btn.text()));
+                        }
+                        $btn.text('Added to Cart');
+                        toastr.success(res.message || 'Product added to cart!');
+                        if (isBuyNow) {
+                            window.location.href = window.VelorionRoutes.checkout;
+                        }
+                    } else {
+                        toastr.error(res.message || 'Could not add product.');
+                    }
+                },
+                error: function (xhr) {
+                    $btn.prop('disabled', false);
+                    var msg = 'An error occurred while adding to cart.';
+                    if (xhr.responseJSON && xhr.responseJSON.message) {
+                        msg = xhr.responseJSON.message;
+                    }
+                    toastr.error(msg);
                 }
-
-                res.items.forEach(item => {
-                    $('#mini-cart-products').append(`
-                        <div class="product product-cart">
-                            <div class="product-detail">
-                                <a href="${item.attributes.url}" class="product-name">
-                                    ${item.name}
-                                </a>
-                                <div class="price-box">
-                                    <span class="product-quantity">${item.quantity}</span>
-                                    <span class="product-price">$${item.price}</span>
-                                </div>
-                            </div>
-
-                            <figure class="product-media">
-                                <a href="${item.attributes.url}">
-                                    <img src="${item.attributes.image}" alt="product" width="94" height="84">
-                                </a>
-                            </figure>
-
-                            <button class="btn btn-link btn-close remove-cart" data-id="${item.id}" aria-label="button">
-                                <i class="fas fa-times"></i>
-                            </button>
-                        </div>
-                    `);
-                });
-
-                $('#mini-cart-subtotal').text('$' + res.subtotal);
-            }
-
-            // LOAD CART ON PAGE LOAD
-            $.get("{{ route('cart.mini') }}", updateMiniCart);
-
-            // ADD TO CART
-            $(document).on('click', '.btn-cart', function () {
-                let btn = $(this);
-                let qty = $('.quantity').val() || 1;
-
-                cartAjax("{{ route('cart.add') }}", {
-                    _token: "{{ csrf_token() }}",
-                    id: btn.data('id'),
-                    name: btn.data('name'),
-                    price: btn.data('price'),
-                    image: btn.data('image'),
-                    url: btn.data('url'),
-                    qty: qty
-                }).done(updateMiniCart);
             });
-
-            // REMOVE ITEM
-            $(document).on('click', '.remove-cart', function () {
-                let id = $(this).data('id');
-                cartAjax(`/cart/remove/${id}`, { _token: "{{ csrf_token() }}" }, 'DELETE')
-                    .done(updateMiniCart);
-            });
-
-            // INCREASE QTY
-            $(document).on('click', '.qty-btn.plus', function () {
-                let id = $(this).data('id');
-                let qty = parseInt($(this).siblings('.product-quantity').text()) + 1;
-
-                cartAjax("{{ route('cart.update.qty') }}", {
-                    _token: "{{ csrf_token() }}",
-                    id: id,
-                    qty: qty
-                }).done(updateMiniCart);
-            });
-
-            // DECREASE QTY
-            $(document).on('click', '.qty-btn.minus', function () {
-                let id = $(this).data('id');
-                let qty = parseInt($(this).siblings('.product-quantity').text()) - 1;
-                if (qty < 1) return;
-
-                cartAjax("{{ route('cart.update.qty') }}", {
-                    _token: "{{ csrf_token() }}",
-                    id: id,
-                    qty: qty
-                }).done(updateMiniCart);
-            });
-
         });
     </script>
 
+    <!-- GTM EVENT -->
+    @if (session()->has('add_to_cart_event'))
+        <script>
+            (function() {
+                var eventData = @json(session('add_to_cart_event'));
+                if (typeof dataLayer !== 'undefined') {
+                    dataLayer.push({ ecommerce: null });
+                    dataLayer.push({
+                        'event': 'add_to_cart',
+                        'ecommerce': {
+                            'currency': 'BDT',
+                            'value': eventData.price * eventData.quantity,
+                            'items': [{
+                                'item_id': String(eventData.id),
+                                'item_name': eventData.name,
+                                'item_category': eventData.category,
+                                'price': eventData.price,
+                                'quantity': eventData.quantity
+                            }]
+                        }
+                    });
+                }
+
+                if (typeof fbq === 'function') {
+                    fbq('track', 'AddToCart', {
+                        content_name: eventData.name,
+                        content_category: eventData.category,
+                        content_ids: [String(eventData.id)],
+                        content_type: 'product',
+                        value: eventData.price * eventData.quantity,
+                        currency: 'BDT'
+                    });
+                }
+            })();
+        </script>
+    @endif
 
     @stack('js')
+</body>
 </html>

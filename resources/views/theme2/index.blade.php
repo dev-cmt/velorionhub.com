@@ -25,9 +25,9 @@
                         @empty
                             <a class="block-slideshow__item" href="{{ route('shop') }}">
                                 <span class="block-slideshow__item-image block-slideshow__item-image--desktop"
-                                    style="background-image: url('{{ asset('frontend/images/cache/slide-3.2c5baab142e50b7ae694282607f878872.jpg') }}')"></span>
+                                    style="background-image: url('{{ asset('theme2/images/cache/slide-3.2c5baab142e50b7ae694282607f878872.jpg') }}')"></span>
                                 <span class="block-slideshow__item-image block-slideshow__item-image--mobile"
-                                    style="background-image: url('{{ asset('frontend/images/cache/slide-3-mobile.2f114400cbd154facd84171d91d7570e2.jpg') }}')"></span>
+                                    style="background-image: url('{{ asset('theme2/images/cache/slide-3-mobile.2f114400cbd154facd84171d91d7570e2.jpg') }}')"></span>
                                 <span class="block-slideshow__item-offer">30% OFF</span>
                                 <span class="block-slideshow__item-title">When Buying Parts<br>With Installation</span>
                                 <span class="block-slideshow__item-details">Installation of parts in the services of<br>our partners.</span>
@@ -36,9 +36,9 @@
 
                             <a class="block-slideshow__item" href="{{ route('shop') }}">
                                 <span class="block-slideshow__item-image block-slideshow__item-image--desktop"
-                                    style="background-image: url('{{ asset('frontend/images/cache/slide-2.2c5baab142e50b7ae694282607f878872.jpg') }}')"></span>
+                                    style="background-image: url('{{ asset('theme2/images/cache/slide-2.2c5baab142e50b7ae694282607f878872.jpg') }}')"></span>
                                 <span class="block-slideshow__item-image block-slideshow__item-image--mobile"
-                                    style="background-image: url('{{ asset('frontend/images/cache/slide-2-mobile.2f114400cbd154facd84171d91d7570e2.jpg') }}')"></span>
+                                    style="background-image: url('{{ asset('theme2/images/cache/slide-2-mobile.2f114400cbd154facd84171d91d7570e2.jpg') }}')"></span>
                                 <span class="block-slideshow__item-offer">45% OFF</span>
                                 <span class="block-slideshow__item-title">Not enough<br>spare parts?</span>
                                 <span class="block-slideshow__item-details">We have everything you need – replacement parts,<br>performance parts, accessories, oil &amp; fluids,<br>tools and much more...</span>
@@ -47,9 +47,9 @@
 
                             <a class="block-slideshow__item" href="{{ route('shop') }}">
                                 <span class="block-slideshow__item-image block-slideshow__item-image--desktop"
-                                    style="background-image: url('{{ asset('frontend/images/cache/slide-1.2c5baab142e50b7ae694282607f878872.jpg') }}')"></span>
+                                    style="background-image: url('{{ asset('theme2/images/cache/slide-1.2c5baab142e50b7ae694282607f878872.jpg') }}')"></span>
                                 <span class="block-slideshow__item-image block-slideshow__item-image--mobile"
-                                    style="background-image: url('{{ asset('frontend/images/cache/slide-1-mobile.2f114400cbd154facd84171d91d7570e2.jpg') }}')"></span>
+                                    style="background-image: url('{{ asset('theme2/images/cache/slide-1-mobile.2f114400cbd154facd84171d91d7570e2.jpg') }}')"></span>
                                 <span class="block-slideshow__item-offer">25% OFF</span>
                                 <span class="block-slideshow__item-title">Big Choice Of<br>Wheel Tires</span>
                                 <span class="block-slideshow__item-details">Any size and diameter, with or without spikes,<br>summer or winter, rain or snow.</span>
@@ -307,7 +307,7 @@
                         </div>
                     </div>
                     <div class="block-sale__image"
-                        style="background-image: url('frontend/images/sale-1903x640.jpg');"></div>
+                        style="background-image: url('theme2/images/sale-1903x640.jpg');"></div>
                     <div class="container">
                         <div class="block-sale__carousel">
                             <div class="owl-carousel">
@@ -354,10 +354,10 @@
                     @empty
                         <a href="{{ route('shop') }}" class="block-banners__item block-banners__item--style--one">
                             <span class="block-banners__item-image"><img
-                                    src="{{ asset('frontend/images/cache/banner1.fb4146d5d9e2a225936b610793f347872.jpg') }}"
+                                    src="{{ asset('theme2/images/cache/banner1.fb4146d5d9e2a225936b610793f347872.jpg') }}"
                                     alt=""></span>
                             <span class="block-banners__item-image block-banners__item-image--blur"><img
-                                    src="{{ asset('frontend/images/cache/banner1.fb4146d5d9e2a225936b610793f347872.jpg') }}"
+                                    src="{{ asset('theme2/images/cache/banner1.fb4146d5d9e2a225936b610793f347872.jpg') }}"
                                     alt=""></span>
                             <span class="block-banners__item-title">Motor Oils</span>
                             <span class="block-banners__item-details">
@@ -369,10 +369,10 @@
 
                         <a href="{{ route('shop') }}" class="block-banners__item block-banners__item--style--one">
                             <span class="block-banners__item-image"><img
-                                    src="{{ asset('frontend/images/cache/banner2.fb4146d5d9e2a225936b610793f347872.jpg') }}"
+                                    src="{{ asset('theme2/images/cache/banner2.fb4146d5d9e2a225936b610793f347872.jpg') }}"
                                     alt=""></span>
                             <span class="block-banners__item-image block-banners__item-image--blur"><img
-                                    src="{{ asset('frontend/images/cache/banner2.fb4146d5d9e2a225936b610793f347872.jpg') }}"
+                                    src="{{ asset('theme2/images/cache/banner2.fb4146d5d9e2a225936b610793f347872.jpg') }}"
                                     alt=""></span>
                             <span class="block-banners__item-title">SAVE UP TO $40</span>
                             <span class="block-banners__item-details">
@@ -559,7 +559,7 @@ C-0.1,9.8-0.1,10.4,0.3,10.7z" />
                                         @if($post->image_path)
                                             <img src="{{ asset($post->image_path) }}" alt="{{ $post->title }}">
                                         @else
-                                            <img src="{{ asset('frontend/images/posts/post-1-730x485.jpg') }}" alt="{{ $post->title }}">
+                                            <img src="{{ asset('theme2/images/posts/post-1-730x485.jpg') }}" alt="{{ $post->title }}">
                                         @endif
                                     </a>
                                 </div>

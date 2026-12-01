@@ -6,6 +6,8 @@ use Illuminate\Database\Eloquent\Relations\Pivot;
 
 class ProductStore extends Pivot
 {
+    protected $table = 'product_stores';
+
     protected $fillable = [
         'product_id',
         'store_id',

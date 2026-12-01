@@ -4,6 +4,7 @@ namespace App\Http\Controllers;
 
 use App\Models\Category;
 use App\Models\Media;
+use App\Models\Store;
 use App\Helpers\ImageHelper;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
@@ -14,6 +15,7 @@ class CategoryController extends Controller
     {
         // Get all categories for hierarchical display
         $categories = Category::with('media')->orderBy('id', 'desc')->get();
+        $stores = Store::where('status', 1)->orderBy('name')->get();
 
         $categoriesForJs = $categories->map(function ($category) {
             return [
@@ -26,12 +28,14 @@ class CategoryController extends Controller
                 'is_home' => $category->is_home,
                 'is_section' => $category->is_section,
                 'is_footer' => $category->is_footer,
+                'store_ids' => $category->store_ids ?? [],
             ];
         });
 
         return view('backend.inventory.categories.index', [
             'data' => $categories,
             'categoriesForJs' => $categoriesForJs,
+            'stores' => $stores,
         ]);
     }
 
@@ -47,6 +51,8 @@ class CategoryController extends Controller
             'is_home' => 'nullable|boolean',
             'is_section' => 'nullable|boolean',
             'is_footer' => 'nullable|boolean',
+            'store_ids' => 'nullable|array',
+            'store_ids.*' => 'integer|exists:stores,id',
         ]);
 
         $imageFile = $request->file('image');
@@ -57,6 +63,7 @@ class CategoryController extends Controller
         $validated['is_home'] = $validated['is_home'] ?? 0;
         $validated['is_section'] = $validated['is_section'] ?? 0;
         $validated['is_footer'] = $validated['is_footer'] ?? 0;
+        $validated['store_ids'] = !empty($validated['store_ids']) ? array_values(array_map('intval', $validated['store_ids'])) : null;
 
         $category = Category::create($validated);
 
@@ -96,6 +103,8 @@ class CategoryController extends Controller
             'is_home' => 'nullable|boolean',
             'is_section' => 'nullable|boolean',
             'is_footer' => 'nullable|boolean',
+            'store_ids' => 'nullable|array',
+            'store_ids.*' => 'integer|exists:stores,id',
         ]);
 
         $imageFile = $request->file('image');
@@ -106,6 +115,7 @@ class CategoryController extends Controller
         $validated['is_home'] = $validated['is_home'] ?? 0;
         $validated['is_section'] = $validated['is_section'] ?? 0;
         $validated['is_footer'] = $validated['is_footer'] ?? 0;
+        $validated['store_ids'] = !empty($validated['store_ids']) ? array_values(array_map('intval', $validated['store_ids'])) : null;
 
         $category->update($validated);
 

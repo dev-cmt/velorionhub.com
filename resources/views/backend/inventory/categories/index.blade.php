@@ -31,77 +31,65 @@
                                     <th>Image</th>
                                     <th>Category Name</th>
                                     <th>Parent</th>
+                                    <th>Stores</th>
                                     <th>Status</th>
                                     <th>Actions</th>
                                 </tr>
                             </thead>
                             <tbody>
-                                @php
-                                    $i = 1;
-                                    $renderCategory = function($category, $level = 0) use (&$i, &$renderCategory, $data) {
-                                        $padding = $level * 20;
+                                @foreach($data as $category)
+                                    @php
+                                        $padding = ($category->parent_id ? 1 : 0) * 20;
                                         $parentName = $category->parent ? $category->parent->name : '-';
-                                @endphp
-                                        <tr>
-                                            <td>{{ $i++ }}</td>
-                                            <td>
-                                                @if($category->image)
-                                                    <img src="{{ asset($category->image) }}" width="50" class="img-thumbnail">
-                                                @else
-                                                    <span class="avatar avatar-md bg-light border" style="width: 50px; height: 35px;">
-                                                        <div class="d-flex align-items-center justify-content-center h-100">
-                                                            <i class="ri-image-line text-muted fs-16"></i>
-                                                        </div>
-                                                    </span>
-                                                @endif
-                                            </td>
-                                            <td style="padding-left: {{ $padding }}px;">
-                                                {{ $level > 0 ? str_repeat('— ', $level) . '↳ ' : '' }}{{ $category->name }}
-                                            </td>
-                                            <td>{{ $parentName }}</td>
-                                            <td>
-                                                <span class="badge bg-{{ $category->status ? 'success' : 'danger' }}">
-                                                    {{ $category->status ? 'Active' : 'Inactive' }}
+                                    @endphp
+                                    <tr>
+                                        <td>{{ $loop->iteration }}</td>
+                                        <td>
+                                            @if($category->image)
+                                                <img src="{{ asset($category->image) }}" width="50" class="img-thumbnail">
+                                            @else
+                                                <span class="avatar avatar-md bg-light border" style="width: 50px; height: 35px;">
+                                                    <div class="d-flex align-items-center justify-content-center h-100">
+                                                        <i class="ri-image-line text-muted fs-16"></i>
+                                                    </div>
                                                 </span>
-                                            </td>
-                                            <td>
-                                                <button class="btn btn-sm btn-light edit_cat_btn"
-                                                        data-bs-toggle="modal"
-                                                        data-bs-target="#editCategoryModal"
-                                                        data-id="{{ $category->id }}"
-                                                        data-name="{{ $category->name }}"
-                                                        data-status="{{ $category->status }}"
-                                                        data-is_menu="{{ $category->is_menu }}"
-                                                        data-is_home="{{ $category->is_home }}"
-                                                        data-is_section="{{ $category->is_section }}"
-                                                        data-is_footer="{{ $category->is_footer }}"
-                                                        data-parent="{{ $category->parent_id ?? '' }}"
-                                                        data-image="{{ $category->image ?? '' }}">
-                                                    <i class="ri-pencil-line"></i>
-                                                </button>
-                                                <form action="{{ route('categories.destroy', $category->id) }}" method="POST" class="d-inline">
-                                                    @csrf
-                                                    @method('DELETE')
-                                                    <button type="submit" class="btn btn-sm btn-danger-light" onclick="return confirm('Are you sure?')">
-                                                        <i class="ri-delete-bin-line"></i>
-                                                    </button>
-                                                </form>
-                                            </td>
-                                        </tr>
-                                @php
-                                        foreach($data->where('parent_id', $category->id) as $child) {
-                                            $renderCategory($child, $level + 1);
-                                        }
-                                    };
-                                @endphp
-
-                                @foreach($data->where('parent_id', null) as $category)
-                                    @php $renderCategory($category); @endphp
+                                            @endif
+                                        </td>
+                                        <td style="padding-left: {{ $padding }}px;">{{ $category->name }}</td>
+                                        <td>{{ $parentName }}</td>
+                                        <td>
+                                            @php
+                                                $catStoreIds = is_array($category->store_ids) ? $category->store_ids : (json_decode($category->store_ids ?? '', true) ?: []);
+                                                $assignedStores = (isset($stores) && !empty($catStoreIds)) ? $stores->whereIn('id', $catStoreIds) : collect();
+                                            @endphp
+                                            @if($assignedStores->isNotEmpty())
+                                                @foreach($assignedStores as $st)
+                                                    <span class="badge bg-primary-transparent me-1">{{ $st->name }}</span>
+                                                @endforeach
+                                            @else
+                                                <span class="badge bg-secondary-transparent">All Stores</span>
+                                            @endif
+                                        </td>
+                                        <td><span class="badge bg-{{ $category->status ? 'success' : 'danger' }}">{{ $category->status ? 'Active' : 'Inactive' }}</span></td>
+                                        <td>
+                                            <button class="btn btn-sm btn-light edit_cat_btn" data-bs-toggle="modal" data-bs-target="#editCategoryModal"
+                                                    data-id="{{ $category->id }}" data-name="{{ $category->name }}" data-status="{{ $category->status }}"
+                                                    data-is_menu="{{ $category->is_menu }}" data-is_home="{{ $category->is_home }}" data-is_section="{{ $category->is_section }}"
+                                                    data-is_footer="{{ $category->is_footer }}" data-parent="{{ $category->parent_id ?? '' }}"
+                                                    data-image="{{ $category->image ?? '' }}" data-store_ids="{{ json_encode($category->store_ids ?? []) }}">
+                                                <i class="ri-pencil-line"></i>
+                                            </button>
+                                            <form action="{{ route('categories.destroy', $category->id) }}" method="POST" class="d-inline">
+                                                @csrf
+                                                @method('DELETE')
+                                                <button type="submit" class="btn btn-sm btn-danger-light" onclick="return confirm('Are you sure?')"><i class="ri-delete-bin-line"></i></button>
+                                            </form>
+                                        </td>
+                                    </tr>
                                 @endforeach
-
                                 @if($data->where('parent_id', null)->isEmpty())
                                     <tr>
-                                        <td colspan="6" class="text-center text-muted py-4">No categories found</td>
+                                        <td colspan="7" class="text-center text-muted py-4">No categories found</td>
                                     </tr>
                                 @endif
                             </tbody>
@@ -196,6 +184,18 @@
                                 <label class="form-check-label" for="is_footer_add">Show in Footer</label>
                             </div>
                         </div>
+
+                        <div class="mb-3">
+                            <label class="form-label">Assign Stores</label>
+                            <select name="store_ids[]" id="create_store_ids" class="form-control select2" multiple data-placeholder="Select Stores">
+                                @if(isset($stores))
+                                    @foreach($stores as $store)
+                                        <option value="{{ $store->id }}">{{ $store->name }}</option>
+                                    @endforeach
+                                @endif
+                            </select>
+                            <small class="text-muted">Leave empty to make category visible across all stores.</small>
+                        </div>
                     </div>
                     <div class="modal-footer">
                         <button type="submit" class="btn btn-primary">Save</button>
@@ -277,6 +277,18 @@
                                 <label class="form-check-label" for="is_footer_edit">Show in Footer</label>
                             </div>
                         </div>
+
+                        <div class="mb-3">
+                            <label class="form-label">Assign Stores</label>
+                            <select name="store_ids[]" id="edit_store_ids" class="form-control select2" multiple data-placeholder="Select Stores">
+                                @if(isset($stores))
+                                    @foreach($stores as $store)
+                                        <option value="{{ $store->id }}">{{ $store->name }}</option>
+                                    @endforeach
+                                @endif
+                            </select>
+                            <small class="text-muted">Leave empty to make category visible across all stores.</small>
+                        </div>
                     </div>
                     <div class="modal-footer">
                         <button type="submit" class="btn btn-primary">Update</button>
@@ -351,6 +363,22 @@
                         dropdownParent: $select.closest('.modal')
                     });
                 });
+
+                ['#create_store_ids', '#edit_store_ids'].forEach(selector => {
+                    const $select = $(selector);
+                    if ($select.length) {
+                        if ($select.hasClass('select2-hidden-accessible')) {
+                            $select.select2('destroy');
+                        }
+
+                        $select.select2({
+                            width: '100%',
+                            allowClear: true,
+                            placeholder: 'Select Stores',
+                            dropdownParent: $select.closest('.modal')
+                        });
+                    }
+                });
             }
 
             function getDescendantIds(categoryId, allCategories) {
@@ -422,6 +450,16 @@
                 initParentSelects();
                 $('#parent_id_edit').val(selectedParent).trigger('change');
 
+                // Pre-select store_ids
+                let storeIds = data.store_ids;
+                if (typeof storeIds === 'string') {
+                    try { storeIds = JSON.parse(storeIds); } catch(e) { storeIds = []; }
+                }
+                if (!Array.isArray(storeIds)) {
+                    storeIds = [];
+                }
+                $('#edit_store_ids').val(storeIds.map(String)).trigger('change');
+
                 // Set current image in preview box (and keep it as "existing" for remove)
                 const existingSrc = data.image ? `{{ asset('') }}${data.image}` : '';
                 $('#editCategoryImagePreview').data('existing', existingSrc);
@@ -441,6 +479,8 @@
 
                 $('#parent_id_add').html(buildParentOptions());
                 $('#parent_id_edit').html('<option value="">-- Select --</option>');
+                $('#create_store_ids').val(null).trigger('change');
+                $('#edit_store_ids').val(null).trigger('change');
                 initParentSelects();
             });
         });

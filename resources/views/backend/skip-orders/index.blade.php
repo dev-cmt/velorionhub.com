@@ -128,7 +128,7 @@
                     </button>
                 </div>
                 <div class="modal-body">
-                    <form action="{{ route('incomplete.order.note.update') }}" method="post">
+                    <form action="{{ route('skip.order.note.update') }}" method="post">
                         @csrf
                         <input type="hidden" name="id" id="id_e">
                         <div class="form-group">
