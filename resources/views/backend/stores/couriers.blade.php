@@ -326,9 +326,9 @@
                 <div class="card custom-card text-center py-5">
                     <i class="ri-truck-line fs-32 text-muted mb-2 d-block"></i>
                     <h5 class="fw-bold mb-1">No Couriers Available</h5>
-                    <p class="text-muted fs-13 mb-3">Please configure at least one courier in System Settings first.</p>
+                    <p class="text-muted fs-13 mb-3">Please configure at least one courier in Courier Management first.</p>
                     <div>
-                        <a href="{{ route('system-settings.index') }}" class="btn btn-primary btn-sm px-3">
+                        <a href="{{ route('couriers.index') }}" class="btn btn-primary btn-sm px-3">
                             <i class="ri-add-line me-1"></i> Go to Courier Management
                         </a>
                     </div>

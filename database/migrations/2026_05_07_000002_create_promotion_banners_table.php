@@ -13,6 +13,7 @@ return new class extends Migration
     {
         Schema::create('promotion_banners', function (Blueprint $table) {
             $table->id();
+            $table->json('store_ids')->nullable();
             $table->string('image')->nullable();
             $table->string('title')->nullable();
             $table->decimal('price', 10, 2)->nullable();

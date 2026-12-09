@@ -19,14 +19,16 @@ class SettingController extends Controller
         $data = Setting::first();
         $input = $request->all();
 
-        $request->validate([
-            'active_theme' => 'nullable|in:frontend,theme1,theme2,theme3',
-        ]);
-
-        // convert arrays to json-safe format
-        $input['currency_symbols'] = $request->currency_symbols ?? [];
-        $input['currency_rates'] = $request->currency_rates ?? [];
-        $input['social_links'] = $request->social_links ?? [];
+        // Only overwrite JSON array fields when submitted by the active form
+        if ($request->has('currency_symbols')) {
+            $input['currency_symbols'] = $request->currency_symbols ?? [];
+        }
+        if ($request->has('currency_rates')) {
+            $input['currency_rates'] = $request->currency_rates ?? [];
+        }
+        if ($request->has('social_links')) {
+            $input['social_links'] = $request->social_links ?? [];
+        }
 
         if($request->hasFile('logo'))
         {
@@ -112,22 +114,6 @@ class SettingController extends Controller
         // }
 
         return redirect()->back()->with('success', 'Settings updated successfully');
-    }
-
-    public function updateActiveTheme(Request $request)
-    {
-        $validated = $request->validate([
-            'active_theme' => 'required|in:frontend,theme1,theme2,theme3',
-        ]);
-
-        $settings = Setting::first();
-        if ($settings) {
-            $settings->update($validated);
-        } else {
-            Setting::create($validated);
-        }
-
-        return response()->json(['success' => true, 'active_theme' => $validated['active_theme']]);
     }
 
     public function updateFrontendFeature(Request $request)

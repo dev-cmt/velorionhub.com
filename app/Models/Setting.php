@@ -39,7 +39,6 @@ class Setting extends Model
 
         'is_loading',
         'is_slider',
-        'active_theme',
     ];
 
     protected $casts = [

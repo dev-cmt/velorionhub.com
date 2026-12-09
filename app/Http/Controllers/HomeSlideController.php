@@ -2,35 +2,47 @@
 
 namespace App\Http\Controllers;
 
-use App\Models\HomeSlide;
-use Illuminate\Http\Request;
 use App\Helpers\ImageHelper;
+use App\Models\HomeSlide;
+use App\Models\PromotionBanner;
+use App\Models\Store;
+use Illuminate\Http\Request;
 
 class HomeSlideController extends Controller
 {
-    public function index()
+    public function index(Request $request)
     {
-        $slides = HomeSlide::orderBy('sort_order')->orderBy('id', 'desc')->paginate(15);
-        return view('backend.home-slides.index', compact('slides'));
-    }
+        $stores = Store::where('status', 1)->orderBy('name')->get();
+        $selectedStoreId = $request->filled('store_id') ? (int) $request->input('store_id') : null;
+        $activeTab = $request->input('tab') === 'banners' ? 'banners' : 'slides';
 
+        $slides = HomeSlide::query()
+            ->when($selectedStoreId, fn ($q) => $q->forStore($selectedStoreId))
+            ->orderBy('sort_order')
+            ->orderByDesc('id')
+            ->paginate(15, ['*'], 'slides_page')
+            ->withQueryString();
+
+        $banners = PromotionBanner::query()
+            ->when($selectedStoreId, fn ($q) => $q->forStore($selectedStoreId))
+            ->orderBy('sort_order')
+            ->orderByDesc('id')
+            ->paginate(15, ['*'], 'banners_page')
+            ->withQueryString();
+
+        return view('backend.home-slides.index', compact(
+            'slides',
+            'banners',
+            'stores',
+            'selectedStoreId',
+            'activeTab'
+        ));
+    }
 
     public function store(Request $request)
     {
-        $request->validate([
-            'title'          => 'nullable|string|max:255',
-            'offer_text'     => 'nullable|string|max:255',
-            'details'        => 'nullable|string',
-            'button_text'    => 'nullable|string|max:100',
-            'button_url'     => 'nullable|string|max:500',
-            'sort_order'     => 'nullable|integer|min:0',
-            'desktop_image'  => 'nullable|image|mimes:jpeg,png,jpg,gif,webp|max:3072',
-            'mobile_image'   => 'nullable|image|mimes:jpeg,png,jpg,gif,webp|max:2048',
-        ]);
-
-        $data = $request->only(['title', 'offer_text', 'details', 'button_text', 'button_url', 'sort_order']);
+        $data = $this->validateSlide($request);
         $data['status'] = $request->boolean('status', true);
-        $data['sort_order'] = $data['sort_order'] ?? 0;
 
         if ($request->hasFile('desktop_image')) {
             $data['desktop_image'] = ImageHelper::uploadImage($request->file('desktop_image'), 'uploads/home-slides/desktop', null, null, null, true);
@@ -41,26 +53,14 @@ class HomeSlideController extends Controller
 
         HomeSlide::create($data);
 
-        return redirect()->route('home-slides.index')->with('success', 'Home slide created successfully.');
+        return redirect()->route('home-slides.index', $this->redirectParams($request))
+            ->with('success', 'Home slide created successfully.');
     }
-
 
     public function update(Request $request, HomeSlide $homeSlide)
     {
-        $request->validate([
-            'title'          => 'nullable|string|max:255',
-            'offer_text'     => 'nullable|string|max:255',
-            'details'        => 'nullable|string',
-            'button_text'    => 'nullable|string|max:100',
-            'button_url'     => 'nullable|string|max:500',
-            'sort_order'     => 'nullable|integer|min:0',
-            'desktop_image'  => 'nullable|image|mimes:jpeg,png,jpg,gif,webp|max:3072',
-            'mobile_image'   => 'nullable|image|mimes:jpeg,png,jpg,gif,webp|max:2048',
-        ]);
-
-        $data = $request->only(['title', 'offer_text', 'details', 'button_text', 'button_url', 'sort_order']);
+        $data = $this->validateSlide($request);
         $data['status'] = $request->boolean('status');
-        $data['sort_order'] = $data['sort_order'] ?? 0;
 
         if ($request->hasFile('desktop_image')) {
             $data['desktop_image'] = ImageHelper::uploadImage($request->file('desktop_image'), 'uploads/home-slides/desktop', $homeSlide->desktop_image, null, null, true);
@@ -78,15 +78,48 @@ class HomeSlideController extends Controller
 
         $homeSlide->update($data);
 
-        return redirect()->route('home-slides.index')->with('success', 'Home slide updated successfully.');
+        return redirect()->route('home-slides.index', $this->redirectParams($request))
+            ->with('success', 'Home slide updated successfully.');
     }
 
-    public function destroy(HomeSlide $homeSlide)
+    public function destroy(Request $request, HomeSlide $homeSlide)
     {
         ImageHelper::deleteImage($homeSlide->desktop_image);
         ImageHelper::deleteImage($homeSlide->mobile_image);
         $homeSlide->delete();
 
-        return redirect()->route('home-slides.index')->with('success', 'Home slide deleted successfully.');
+        return redirect()->route('home-slides.index', $this->redirectParams($request))
+            ->with('success', 'Home slide deleted successfully.');
+    }
+
+    protected function validateSlide(Request $request): array
+    {
+        $request->validate([
+            'title'         => 'nullable|string|max:255',
+            'offer_text'    => 'nullable|string|max:255',
+            'details'       => 'nullable|string',
+            'button_text'   => 'nullable|string|max:100',
+            'button_url'    => 'nullable|string|max:500',
+            'sort_order'    => 'nullable|integer|min:0',
+            'desktop_image' => 'nullable|image|mimes:jpeg,png,jpg,gif,webp|max:3072',
+            'mobile_image'  => 'nullable|image|mimes:jpeg,png,jpg,gif,webp|max:2048',
+            'store_ids'     => 'nullable|array',
+            'store_ids.*'   => 'integer|exists:stores,id',
+        ]);
+
+        $data = $request->only(['title', 'offer_text', 'details', 'button_text', 'button_url', 'sort_order']);
+        $data['sort_order'] = $data['sort_order'] ?? 0;
+        $storeIds = array_values(array_filter(array_map('intval', (array) $request->input('store_ids', []))));
+        $data['store_ids'] = !empty($storeIds) ? $storeIds : null;
+
+        return $data;
+    }
+
+    protected function redirectParams(Request $request): array
+    {
+        return array_filter([
+            'tab' => 'slides',
+            'store_id' => $request->input('filter_store_id'),
+        ], fn ($v) => $v !== null && $v !== '');
     }
 }

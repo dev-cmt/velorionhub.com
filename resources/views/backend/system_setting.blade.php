@@ -1,15 +1,53 @@
 <x-backend-layout title="System Settings">
     @push('css')
         <style>
+            .system-setting-hero {
+                background: linear-gradient(135deg, #f8faff 0%, #eef2ff 100%);
+                border: 1px solid #e2e8f0;
+                border-radius: 14px;
+                padding: 18px 22px;
+                margin-bottom: 20px;
+            }
+
+            .system-card {
+                border: 1px solid #e7eaf0;
+                border-radius: 14px;
+                box-shadow: 0 4px 16px rgba(15, 23, 42, 0.04);
+                overflow: hidden;
+                height: 100%;
+                background: #fff;
+            }
+
+            .system-card-header {
+                padding: 16px 20px;
+                border-bottom: 1px solid #eef2f6;
+                background: #fafcff;
+                display: flex;
+                align-items: center;
+                justify-content: space-between;
+                gap: 12px;
+            }
+
+            .system-card-icon {
+                width: 40px;
+                height: 40px;
+                border-radius: 10px;
+                display: inline-flex;
+                align-items: center;
+                justify-content: center;
+                font-size: 18px;
+                flex-shrink: 0;
+            }
+
             .frontend-feature-card {
                 position: relative;
                 display: flex;
                 align-items: center;
                 gap: 16px;
-                min-height: 112px;
-                padding: 18px;
+                min-height: 104px;
+                padding: 16px 18px;
                 border: 1px solid #e7eaf0;
-                border-radius: 14px;
+                border-radius: 12px;
                 background: #fff;
                 cursor: pointer;
                 transition: border-color .22s ease, box-shadow .22s ease, transform .22s ease, background .22s ease;
@@ -18,7 +56,7 @@
             .frontend-feature-card:hover {
                 transform: translateY(-2px);
                 border-color: #b9c9ff;
-                box-shadow: 0 10px 24px rgba(35, 55, 90, .09);
+                box-shadow: 0 10px 24px rgba(35, 55, 90, .08);
             }
 
             .frontend-feature-card:has(.frontend-feature-input:checked) {
@@ -30,13 +68,13 @@
             .frontend-feature-icon {
                 display: grid;
                 place-items: center;
-                flex: 0 0 48px;
-                width: 48px;
-                height: 48px;
+                flex: 0 0 46px;
+                width: 46px;
+                height: 46px;
                 border-radius: 12px;
                 color: #5b73e8;
                 background: #eef0ff;
-                font-size: 21px;
+                font-size: 20px;
                 transition: transform .3s ease, color .2s ease, background .2s ease;
             }
 
@@ -45,8 +83,8 @@
             }
 
             .frontend-feature-copy { flex: 1; min-width: 0; }
-            .frontend-feature-title { display: block; margin-bottom: 4px; color: #252b3b; font-weight: 700; }
-            .frontend-feature-description { display: block; color: #7b8496; font-size: 12px; line-height: 1.45; }
+            .frontend-feature-title { display: block; margin-bottom: 3px; color: #1e293b; font-weight: 700; font-size: 14px; }
+            .frontend-feature-description { display: block; color: #64748b; font-size: 12px; line-height: 1.45; }
 
             .frontend-feature-input {
                 position: absolute;
@@ -83,25 +121,44 @@
             .frontend-feature-input:focus-visible + .frontend-feature-switch { outline: 3px solid rgba(83, 109, 229, .25); outline-offset: 3px; }
 
             .frontend-feature-status {
-                display: block;
-                margin-top: 5px;
-                color: #8a91a0;
+                display: inline-block;
+                margin-top: 6px;
+                color: #64748b;
                 font-size: 11px;
                 font-weight: 600;
                 transition: color .2s ease;
             }
 
             .frontend-feature-input:checked ~ .frontend-feature-copy .frontend-feature-status { color: #4059cf; }
+
+            .store-theme-callout {
+                border: 1px dashed #cbd5e1;
+                border-radius: 12px;
+                background: #f8fafc;
+                padding: 16px 18px;
+            }
+
+            .tracking-textarea {
+                font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, "Liberation Mono", "Courier New", monospace;
+                font-size: 12px;
+                line-height: 1.5;
+                background: #fcfdff;
+            }
+
             @media (prefers-reduced-motion: reduce) {
                 .frontend-feature-card, .frontend-feature-icon, .frontend-feature-switch, .frontend-feature-switch::after, .frontend-feature-status { transition: none; }
             }
         </style>
     @endpush
 
+    @php
+        $resolvedTheme = $currentStore?->themeConfig() ?? \App\Models\Store::findThemeById(null);
+    @endphp
+
     <!-- Page Header -->
     <div class="d-md-flex d-block align-items-center justify-content-between my-4 page-header-breadcrumb">
-        <h1 class="page-title fw-semibold fs-18 mb-0">System Settings</h1>
-        <div class="ms-md-1 ms-0">
+        <div>
+            <h1 class="page-title fw-semibold fs-18 mb-1">System Settings</h1>
             <nav>
                 <ol class="breadcrumb mb-0">
                     <li class="breadcrumb-item"><a href="{{ route('dashboard') }}">Dashboard</a></li>
@@ -109,151 +166,165 @@
                 </ol>
             </nav>
         </div>
+        <div class="mt-md-0 mt-3 d-flex gap-2">
+            <a href="{{ route('stores.index') }}" class="btn btn-outline-primary btn-sm px-3 fw-semibold">
+                <i class="ri-store-2-line me-1"></i> Stores &amp; Themes
+            </a>
+        </div>
     </div>
-    <form action="{{ route('setting.update') }}" method="POST" enctype="multipart/form-data">
-        @csrf
-        <div class="row">
-            <div class="col-xl-7">
-                <div class="card custom-card">
-                    <div class="card-header justify-content-between">
-                        <div class="card-title">
-                            Frontend Settings
-                        </div>
-                    </div>
-                    <div class="card-body">
-                        <div class="row">
-                            <div class="col-md-6 mb-3">
-                                <label class="frontend-feature-card" for="is_loading">
-                                    <span class="frontend-feature-icon" aria-hidden="true"><i class="ri-loader-4-line"></i></span>
-                                    <input type="hidden" name="is_loading" value="0">
-                                    <input type="checkbox" name="is_loading" id="is_loading" value="1"
-                                        class="frontend-feature-input" role="switch" aria-describedby="is-loading-description"
-                                        data-setting="is_loading" data-update-url="{{ route('system-settings.feature.update') }}"
-                                        {{ $settings ? ($settings->is_loading ? 'checked' : '') : '' }}>
-                                    <span class="frontend-feature-switch" aria-hidden="true"></span>
-                                    <span class="frontend-feature-copy">
-                                        <span class="frontend-feature-title">Enable Pre-Loader</span>
-                                        <span class="frontend-feature-description" id="is-loading-description">Show a short loading animation while pages open.</span>
-                                        <span class="frontend-feature-status" data-enabled="Enabled" data-disabled="Disabled">{{ $settings?->is_loading ? 'Enabled' : 'Disabled' }}</span>
-                                    </span>
-                                </label>
-                            </div>
-                            <div class="col-md-6 mb-3">
-                                <label class="frontend-feature-card" for="is_slider">
-                                    <span class="frontend-feature-icon" aria-hidden="true"><i class="ri-slideshow-3-line"></i></span>
-                                    <input type="hidden" name="is_slider" value="0">
-                                    <input type="checkbox" name="is_slider" id="is_slider" value="1"
-                                        class="frontend-feature-input" role="switch" aria-describedby="is-slider-description"
-                                        data-setting="is_slider" data-update-url="{{ route('system-settings.feature.update') }}"
-                                        {{ $settings ? ($settings->is_slider ? 'checked' : '') : '' }}>
-                                    <span class="frontend-feature-switch" aria-hidden="true"></span>
-                                    <span class="frontend-feature-copy">
-                                        <span class="frontend-feature-title">Enable Frontend Slider</span>
-                                        <span class="frontend-feature-description" id="is-slider-description">Display the homepage banner slider.</span>
-                                        <span class="frontend-feature-status" data-enabled="Enabled" data-disabled="Disabled">{{ $settings?->is_slider ? 'Enabled' : 'Disabled' }}</span>
-                                    </span>
-                                </label>
-                            </div>
-                            <div class="col-md-12 mb-3">
-                                <label class="form-label fw-semibold">Frontend Theme</label>
-                                <div class="row g-3" id="theme-preview-options">
-                                    <div class="col-12 col-md-4">
-                                        <label class="theme-preview-card border rounded p-2 d-block h-100" for="active_theme_frontend">
-                                            <input class="form-check-input me-1" type="radio" name="active_theme_preview" id="active_theme_frontend" value="frontend" {{ ($settings?->active_theme ?? 'frontend') == 'frontend' ? 'checked' : '' }}>
-                                            <span class="fw-semibold">Default</span>
-                                            <img src="{{ asset('backend/images/theme-defult.png') }}" alt="Default frontend theme preview" class="img-fluid mt-2 rounded">
-                                        </label>
-                                    </div>
-                                    <div class="col-12 col-md-4">
-                                        <label class="theme-preview-card border rounded p-2 d-block h-100" for="active_theme_theme1">
-                                            <input class="form-check-input me-1" type="radio" name="active_theme_preview" id="active_theme_theme1" value="theme1" {{ ($settings?->active_theme ?? '') == 'theme1' ? 'checked' : '' }}>
-                                            <span class="fw-semibold">Theme 1 — Stitchman</span>
-                                            <img src="{{ asset('backend/images/theme1-stichman.png') }}" alt="Stitchman theme preview" class="img-fluid mt-2 rounded">
-                                        </label>
-                                    </div>
-                                    <div class="col-12 col-md-4">
-                                        <label class="theme-preview-card border rounded p-2 d-block h-100" for="active_theme_theme2">
-                                            <input class="form-check-input me-1" type="radio" name="active_theme_preview" id="active_theme_theme2" value="theme2" {{ ($settings?->active_theme ?? '') == 'theme2' ? 'checked' : '' }}>
-                                            <span class="fw-semibold">Theme 2 — Redparts</span>
-                                            <img src="{{ asset('backend/images/theme2-redparts.png') }}" alt="Redparts theme preview" class="img-fluid mt-2 rounded">
-                                        </label>
-                                    </div>
-                                </div>
-                                <script>
-                                    (function () {
-                                        var radios = document.querySelectorAll('[name="active_theme_preview"]');
-                                        var csrfToken = document.querySelector('meta[name="csrf-token"]')?.content || '{{ csrf_token() }}';
-                                        var updateUrl = @json(route('system-settings.theme.update'));
 
-                                        function saveTheme(theme) {
-                                            radios.forEach(function (radio) { radio.disabled = true; });
-                                            fetch(updateUrl, {
-                                                method: 'PATCH',
-                                                headers: {
-                                                    'Content-Type': 'application/json',
-                                                    'Accept': 'application/json',
-                                                    'X-CSRF-TOKEN': csrfToken,
-                                                    'X-Requested-With': 'XMLHttpRequest'
-                                                },
-                                                body: JSON.stringify({ active_theme: theme })
-                                            }).then(function (response) {
-                                                if (!response.ok) throw new Error('Theme could not be saved.');
-                                                return response.json();
-                                            }).then(function () {
-                                                radios.forEach(function (radio) { radio.checked = radio.value === theme; });
-                                                document.querySelectorAll('.theme-preview-card').forEach(function (card) {
-                                                    card.classList.toggle('border-primary', card.querySelector('input').value === theme);
-                                                });
-                                                if (window.toastr) toastr.success('Frontend theme updated.');
-                                            }).catch(function () {
-                                                if (window.toastr) toastr.error('Could not update the frontend theme.');
-                                            }).finally(function () {
-                                                radios.forEach(function (radio) { radio.disabled = false; });
-                                            });
-                                        }
+    @if(session('success'))
+        <div class="alert alert-success alert-dismissible fade show mb-4" role="alert">
+            <i class="ri-checkbox-circle-line me-1"></i> {{ session('success') }}
+            <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Close"></button>
+        </div>
+    @endif
 
-                                        radios.forEach(function (radio) {
-                                            radio.addEventListener('change', function () {
-                                                if (this.checked) saveTheme(this.value);
-                                            });
-                                        });
-                                    })();
-                                </script>
-                            </div>
-                        </div>
-                    </div>
-                </div>
-            </div>
-            <div class="col-xl-5">
-                <div class="card custom-card">
-                    <div class="card-header justify-content-between">
-                        <div class="card-title">
-                            Others Settings
-                        </div>
-                    </div>
-                    <div class="card-body">
-                        <div class="row">
-                            <div class="col-md-12 mb-3">
-                                <label for="fb_pixel" class="form-label">Facebook Pixel</label>
-                                <textarea name="fb_pixel" class="form-control" id="fb_pixel">{{ $settings->fb_pixel ?? '' }}</textarea>
-                            </div>
+    @if($errors->any())
+        <div class="alert alert-danger alert-dismissible fade show mb-4" role="alert">
+            <ul class="mb-0">
+                @foreach($errors->all() as $error)
+                    <li>{{ $error }}</li>
+                @endforeach
+            </ul>
+            <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Close"></button>
+        </div>
+    @endif
 
-                            <div class="col-md-6 mb-3">
-                                <label for="gtm_head" class="form-label">GTM Head</label>
-                                <textarea name="gtm_head" class="form-control" id="gtm_head">{{ $settings->gtm_head ?? '' }}</textarea>
-                            </div>
-
-                            <div class="col-md-6 mb-3">
-                                <label for="gtm_body" class="form-label">GTM Body</label>
-                                <textarea name="gtm_body" class="form-control" id="gtm_body">{{ $settings->gtm_body ?? '' }}</textarea>
-                            </div>
-                        </div>
-                    </div>
-                </div>
-
+    <div class="system-setting-hero d-flex flex-wrap align-items-center justify-content-between gap-3">
+        <div class="d-flex align-items-center gap-3">
+            <span class="system-card-icon bg-primary text-white">
+                <i class="ri-settings-4-line"></i>
+            </span>
+            <div>
+                <h2 class="fs-15 fw-bold text-dark mb-1">Storefront Behavior &amp; Global Scripts</h2>
+                <p class="text-muted fs-12 mb-0">Toggle live UI features instantly and configure global tracking snippets. Store themes are managed per store.</p>
             </div>
         </div>
-    </form>
+        <div class="d-flex align-items-center gap-2 bg-white border rounded-pill px-3 py-2">
+            <span class="badge bg-primary-transparent text-primary">Active Store</span>
+            <span class="fw-semibold fs-12 text-dark">{{ $currentStore->name ?? 'Default' }}</span>
+            <span class="text-muted fs-12">&bull;</span>
+            <span class="badge bg-indigo-transparent text-indigo">{{ $resolvedTheme['name'] ?? 'Primary (Default)' }}</span>
+        </div>
+    </div>
+
+    <div class="row g-4">
+        {{-- Left Column: Frontend Toggles & Store Theme Notice --}}
+        <div class="col-xl-6">
+            <div class="system-card d-flex flex-column">
+                <div class="system-card-header">
+                    <div class="d-flex align-items-center gap-2">
+                        <span class="system-card-icon bg-primary-transparent text-primary">
+                            <i class="ri-layout-masonry-line"></i>
+                        </span>
+                        <div>
+                            <h3 class="fs-15 fw-bold mb-0 text-dark">Frontend Features</h3>
+                            <span class="text-muted fs-12">Changes are saved automatically when toggled</span>
+                        </div>
+                    </div>
+                    <span class="badge bg-success-transparent text-success">Auto-Save</span>
+                </div>
+
+                <div class="card-body p-4 d-flex flex-column gap-3 flex-grow-1">
+                    <label class="frontend-feature-card" for="is_loading">
+                        <span class="frontend-feature-icon" aria-hidden="true"><i class="ri-loader-4-line"></i></span>
+                        <input type="checkbox" name="is_loading" id="is_loading" value="1"
+                            class="frontend-feature-input" role="switch" aria-describedby="is-loading-description"
+                            data-setting="is_loading" data-update-url="{{ route('system-settings.feature.update') }}"
+                            {{ $settings?->is_loading ? 'checked' : '' }}>
+                        <span class="frontend-feature-switch" aria-hidden="true"></span>
+                        <span class="frontend-feature-copy">
+                            <span class="frontend-feature-title">Enable Pre-Loader</span>
+                            <span class="frontend-feature-description" id="is-loading-description">Show a smooth loading animation while storefront pages open.</span>
+                            <span class="frontend-feature-status" data-enabled="Enabled" data-disabled="Disabled">{{ $settings?->is_loading ? 'Enabled' : 'Disabled' }}</span>
+                        </span>
+                    </label>
+
+                    <label class="frontend-feature-card" for="is_slider">
+                        <span class="frontend-feature-icon" aria-hidden="true"><i class="ri-slideshow-3-line"></i></span>
+                        <input type="checkbox" name="is_slider" id="is_slider" value="1"
+                            class="frontend-feature-input" role="switch" aria-describedby="is-slider-description"
+                            data-setting="is_slider" data-update-url="{{ route('system-settings.feature.update') }}"
+                            {{ $settings?->is_slider ? 'checked' : '' }}>
+                        <span class="frontend-feature-switch" aria-hidden="true"></span>
+                        <span class="frontend-feature-copy">
+                            <span class="frontend-feature-title">Enable Frontend Slider</span>
+                            <span class="frontend-feature-description" id="is-slider-description">Display the homepage hero banner slider on supported themes.</span>
+                            <span class="frontend-feature-status" data-enabled="Enabled" data-disabled="Disabled">{{ $settings?->is_slider ? 'Enabled' : 'Disabled' }}</span>
+                        </span>
+                    </label>
+
+                    <div class="store-theme-callout mt-auto">
+                        <div class="d-flex flex-wrap align-items-center justify-content-between gap-2">
+                            <div>
+                                <div class="fw-bold fs-13 text-dark mb-1">
+                                    <i class="ri-palette-line text-primary me-1"></i> Store-Based Theme Selection
+                                </div>
+                                <p class="text-muted fs-12 mb-0">
+                                    Each store chooses its own storefront theme from <code>config/theme.php</code>.
+                                </p>
+                            </div>
+                            <a href="{{ route('stores.index') }}" class="btn btn-sm btn-primary fw-semibold">
+                                Manage Store Themes <i class="ri-arrow-right-line ms-1"></i>
+                            </a>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        {{-- Right Column: Tracking & Analytics Scripts --}}
+        <div class="col-xl-6">
+            <form action="{{ route('setting.update') }}" method="POST" class="h-100">
+                @csrf
+                <div class="system-card d-flex flex-column">
+                    <div class="system-card-header">
+                        <div class="d-flex align-items-center gap-2">
+                            <span class="system-card-icon bg-success-transparent text-success">
+                                <i class="ri-code-s-slash-line"></i>
+                            </span>
+                            <div>
+                                <h3 class="fs-15 fw-bold mb-0 text-dark">Global Tracking &amp; Scripts</h3>
+                                <span class="text-muted fs-12">Fallback pixel and Google Tag Manager snippets</span>
+                            </div>
+                        </div>
+                    </div>
+
+                    <div class="card-body p-4 flex-grow-1">
+                        <div class="row g-3">
+                            <div class="col-12">
+                                <label for="fb_pixel" class="form-label fw-semibold">Facebook Pixel Script / ID</label>
+                                <textarea name="fb_pixel" class="form-control tracking-textarea" id="fb_pixel" rows="4"
+                                    placeholder="Paste Facebook Pixel base code or pixel snippet...">{{ $settings->fb_pixel ?? '' }}</textarea>
+                            </div>
+
+                            <div class="col-md-6">
+                                <label for="gtm_head" class="form-label fw-semibold">GTM Head Snippet</label>
+                                <textarea name="gtm_head" class="form-control tracking-textarea" id="gtm_head" rows="5"
+                                    placeholder="<!-- Google Tag Manager (head) -->">{{ $settings->gtm_head ?? '' }}</textarea>
+                            </div>
+
+                            <div class="col-md-6">
+                                <label for="gtm_body" class="form-label fw-semibold">GTM Body Snippet</label>
+                                <textarea name="gtm_body" class="form-control tracking-textarea" id="gtm_body" rows="5"
+                                    placeholder="<!-- Google Tag Manager (noscript) -->">{{ $settings->gtm_body ?? '' }}</textarea>
+                            </div>
+                        </div>
+                    </div>
+
+                    <div class="card-footer bg-light border-top px-4 py-3 d-flex flex-wrap align-items-center justify-content-between gap-2">
+                        <span class="text-muted fs-12">
+                            <i class="ri-information-line me-1"></i> Per-store pixels can be configured under Stores &rarr; Marketplace.
+                        </span>
+                        <button type="submit" class="btn btn-primary fw-semibold px-4">
+                            <i class="ri-save-line me-1"></i> Save Settings
+                        </button>
+                    </div>
+                </div>
+            </form>
+        </div>
+    </div>
 
     @push('js')
         <script>
@@ -264,6 +335,9 @@
                     var status = card.querySelector('.frontend-feature-status');
                     var requestedValue = toggle.checked;
                     var previousValue = !requestedValue;
+                    var csrfToken = document.querySelector('meta[name="csrf-token"]')?.content
+                        || document.querySelector('input[name="_token"]')?.value
+                        || '{{ csrf_token() }}';
 
                     toggle.disabled = true;
                     status.textContent = 'Saving…';
@@ -273,7 +347,7 @@
                         headers: {
                             'Content-Type': 'application/json',
                             'Accept': 'application/json',
-                            'X-CSRF-TOKEN': document.querySelector('input[name="_token"]').value,
+                            'X-CSRF-TOKEN': csrfToken,
                             'X-Requested-With': 'XMLHttpRequest'
                         },
                         body: JSON.stringify({

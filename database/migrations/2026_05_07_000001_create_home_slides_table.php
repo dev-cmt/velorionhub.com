@@ -13,6 +13,7 @@ return new class extends Migration
     {
         Schema::create('home_slides', function (Blueprint $table) {
             $table->id();
+            $table->json('store_ids')->nullable();
             $table->string('desktop_image')->nullable();
             $table->string('mobile_image')->nullable();
             $table->string('offer_text')->nullable();

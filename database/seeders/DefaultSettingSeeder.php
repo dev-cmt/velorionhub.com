@@ -7,6 +7,7 @@ use Illuminate\Database\Seeder;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Str;
 use App\Models\Page;
+use App\Models\Store;
 use App\Models\Setting;
 use App\Models\ShippingClass;
 use App\Models\Attribute;
@@ -23,6 +24,17 @@ class DefaultSettingSeeder extends Seeder
             'title'     => 'Home Page',
             'slug'      => 'home',
             'content'   => 'This is the home page content.',
+        ]);
+
+        Store::create([
+            'name' => 'Default Store',
+            'store_type' => 'Custom Ecommerce',
+            'prefix' => 'DS',
+            'code' => 'default-store',
+            'phone' => '+8801234567890',
+            'email' => 'default@store.com',
+            'theme_id' => 1,
+            'is_main' => 1,
         ]);
 
         ShippingClass::insert([

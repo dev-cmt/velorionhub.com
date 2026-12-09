@@ -57,7 +57,12 @@ class PageController extends Controller
             'itemListElement' => $items,
         ]) . '</script>';
 
-        return view('frontend.pages.show', compact('page', 'seotags', 'breadcrumbs', 'breadcrumb_list'));
+        $themePath = config('theme.getTheme.file_path', 'themes.primary');
+        $viewName = view()->exists($themePath . '.pages.show')
+            ? $themePath . '.pages.show'
+            : 'themes.primary.pages.show';
+
+        return view($viewName, compact('page', 'seotags', 'breadcrumbs', 'breadcrumb_list'));
     }
 
     /**-----------------------------------------------------------

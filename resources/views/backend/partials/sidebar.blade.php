@@ -9,6 +9,14 @@
             <img src="{{ asset($settings ? $settings->logo_dark : '') }}" alt="logo" class="desktop-white">
             <img src="{{ asset($settings ? $settings->logo_dark : '') }}" alt="logo" class="toggle-white">
         </a>
+        <!-- Sidebar toggle button -->
+        <button type="button" aria-label="Toggle Sidebar" title="Toggle Sidebar" class="sidebar-edge-toggle" id="sidebarEdgeToggle">
+            <span class="sidebar-edge-toggle__lines" aria-hidden="true">
+                <span></span>
+                <span></span>
+                <span></span>
+            </span>
+        </button>
     </div>
     <!-- End::main-sidebar-header -->
 
@@ -287,16 +295,11 @@
                             <a href="{{ route('page-builder.admin.pages.index') }}" class="side-menu__item {{ Request::is('page-builder*') ? 'active' : '' }}">Pages & Landing Pages</a>
                         </li>
                         @endcan
-                        @can('view sliders')
-                        <li class="slide {{ Request::is('home-slides*') ? 'active' : '' }}">
-                            <a href="{{ route('home-slides.index') }}" class="side-menu__item {{ Request::is('home-slides*') ? 'active' : '' }}">Sliders & Banners</a>
+                        @if(auth()->user()?->can('view sliders') || auth()->user()?->can('view banners'))
+                        <li class="slide {{ Request::is('home-slides*') || Request::is('promotion-banners*') ? 'active' : '' }}">
+                            <a href="{{ route('home-slides.index') }}" class="side-menu__item {{ Request::is('home-slides*') || Request::is('promotion-banners*') ? 'active' : '' }}">Sliders &amp; Banners</a>
                         </li>
-                        @endcan
-                        @can('view banners')
-                        <li class="slide {{ Request::is('promotion-banners*') ? 'active' : '' }}">
-                            <a href="{{ route('promotion-banners.index') }}" class="side-menu__item {{ Request::is('promotion-banners*') ? 'active' : '' }}">Promotion Banners</a>
-                        </li>
-                        @endcan
+                        @endif
                         <li class="slide {{ Request::is('cms/themes*') ? 'active' : '' }}">
                             <a href="{{ Route::has('cms.themes') ? route('cms.themes') : 'javascript:void(0);' }}" class="side-menu__item {{ Request::is('cms/themes*') ? 'active' : '' }}">Themes</a>
                         </li>
@@ -662,6 +665,22 @@
 </style>
 <script>
     document.addEventListener('DOMContentLoaded', function() {
+        const edgeToggle = document.getElementById('sidebarEdgeToggle');
+        if (edgeToggle) {
+            edgeToggle.addEventListener('click', function() {
+                if (typeof toggleSidemenu === 'function') {
+                    toggleSidemenu();
+                } else {
+                    const fallbackToggle = document.querySelector('.sidemenu-toggle');
+                    if (fallbackToggle) fallbackToggle.click();
+                }
+                const html = document.documentElement;
+                if (html.getAttribute('data-toggled') !== 'icon-overlay-close') {
+                    html.removeAttribute('data-icon-overlay');
+                }
+            });
+        }
+
         const s = document.getElementById('sidebarMenuSearch');
         if (!s) return;
         s.addEventListener('input', function() {

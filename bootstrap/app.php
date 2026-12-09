@@ -15,7 +15,6 @@ return Application::configure(basePath: dirname(__DIR__))
     )
     ->withMiddleware(function (Middleware $middleware): void {
         $middleware->append(EnsureLicensedDomain::class);
-        // $middleware->append(EnsureTokenIsValid::class); // Global middleware example
 
         $middleware->alias([
             'token.valid' => EnsureTokenIsValid::class,

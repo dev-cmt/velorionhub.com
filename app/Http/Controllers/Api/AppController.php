@@ -12,6 +12,7 @@ use App\Models\Media;
 use App\Models\Page;
 use App\Models\Product;
 use App\Models\ProductReview;
+use App\Models\PromotionBanner;
 use App\Models\Setting;
 use App\Models\ShippingClass;
 use App\Models\Store;
@@ -98,7 +99,7 @@ class AppController extends Controller
         $store->type           = $store->store_type ?? 'Custom Ecommerce';
         $store->invoice_prefix = $store->prefix ?? $store->code;
         $store->contact_person = $store->owner_name ?? null;
-        $store->base_url       = $store->website ?? null;
+        $store->base_url       = $store->base_url ?? $store->website ?? null;
 
         // Social links from setting or store
         $social = [];
@@ -430,6 +431,37 @@ class AppController extends Controller
         return response()->json([
             'success' => true,
             'data'    => $sliders,
+        ]);
+    }
+
+    /*--------------------------------------------------------------------------
+     | 4b. Promotion Banners (store-filtered) – GET /api/v1/app/banners/{store_id}
+     *-------------------------------------------------------------------------*/
+    public function banners(int $storeId)
+    {
+        $storeResult = $this->resolveStore($storeId);
+        if ($storeResult instanceof JsonResponse) return $storeResult;
+
+        $query = PromotionBanner::where('status', true);
+
+        if (Schema::hasColumn('promotion_banners', 'store_ids')) {
+            $query->forStore($storeId);
+        }
+
+        $banners = $query->select(
+                'id', 'image', 'title', 'price',
+                'details', 'button_text', 'url', 'sort_order'
+            )
+            ->orderBy('sort_order')
+            ->get()
+            ->transform(function ($banner) {
+                $banner->image = $this->formatImageUrl($banner->image);
+                return $banner;
+            });
+
+        return response()->json([
+            'success' => true,
+            'data'    => $banners,
         ]);
     }
 

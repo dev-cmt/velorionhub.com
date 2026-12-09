@@ -4,6 +4,7 @@ use App\Http\Controllers\Auth\JwtAuthController;
 use App\Http\Controllers\Api\AiAgentController;
 use App\Http\Controllers\Api\AppController;
 use App\Http\Controllers\Api\OrderController;
+use App\Http\Controllers\Api\ThemeSyncController;
 use Illuminate\Support\Facades\Route;
 
 // Public routes
@@ -36,8 +37,9 @@ Route::prefix('v1/app')->group(function () {
     // Categories filtered by store
     Route::get('/categories/{store_id}',            [AppController::class, 'categories']);
 
-    // Sliders filtered by store
+    // Sliders & Promotion Banners filtered by store
     Route::get('/sliders/{store_id}',               [AppController::class, 'sliders']);
+    Route::get('/banners/{store_id}',               [AppController::class, 'banners']);
 
     // Review Ratings filtered by store
     Route::get('/reviews/{store_id}',               [AppController::class, 'reviews']);
@@ -53,4 +55,7 @@ Route::prefix('v1/app')->group(function () {
 Route::post('/v1/incomplete/create', [OrderController::class, 'incompleteOrder']);
 Route::post('/v1/order/create',      [OrderController::class, 'orderStore']);
 Route::post('/v1/review/create',     [OrderController::class, 'reviewStore']);
+
+// Receive theme ZIP package from Main Store
+Route::post('/v1/theme/sync', [ThemeSyncController::class, 'receive']);
 

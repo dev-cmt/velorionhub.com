@@ -167,6 +167,73 @@
     .btn-delete-store:hover {
         color: #ffffff;
     }
+    .store-theme-badge {
+        border: 1px solid #818cf8;
+        color: #4f46e5;
+        background: #eef2ff;
+        font-size: 11px;
+        font-weight: 700;
+        padding: 2px 8px;
+        border-radius: 5px;
+        display: inline-block;
+    }
+    .store-main-badge {
+        background: rgba(255, 255, 255, 0.22);
+        color: #ffffff;
+        font-size: 10px;
+        font-weight: 700;
+        padding: 2px 8px;
+        border-radius: 20px;
+        letter-spacing: 0.4px;
+        text-transform: uppercase;
+    }
+    .theme-option-card {
+        position: relative;
+        display: flex;
+        flex-direction: column;
+        border: 1.5px solid #e2e8f0;
+        border-radius: 10px;
+        padding: 10px;
+        background: #ffffff;
+        cursor: pointer;
+        transition: border-color 0.18s ease, box-shadow 0.18s ease, transform 0.18s ease, background 0.18s ease;
+        height: 100%;
+    }
+    .theme-option-card:hover {
+        border-color: #93c5fd;
+        transform: translateY(-2px);
+        box-shadow: 0 6px 16px rgba(15, 23, 42, 0.06);
+    }
+    .theme-option-card:has(.theme-option-input:checked) {
+        border-color: #4f46e5;
+        background: #f5f7ff;
+        box-shadow: 0 4px 14px rgba(79, 70, 229, 0.14);
+    }
+    .theme-option-input {
+        position: absolute;
+        top: 10px;
+        right: 10px;
+        width: 16px;
+        height: 16px;
+        accent-color: #4f46e5;
+    }
+    .theme-option-thumb {
+        height: 76px;
+        border-radius: 7px;
+        background: linear-gradient(135deg, #f1f5f9 0%, #e2e8f0 100%);
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        justify-content: center;
+        overflow: hidden;
+        margin-bottom: 8px;
+        border: 1px solid #e2e8f0;
+    }
+    .theme-option-thumb img {
+        width: 100%;
+        height: 100%;
+        object-fit: cover;
+    }
 </style>
 
 <div class="container-fluid px-3 py-3">
@@ -211,14 +278,22 @@
     {{-- Stores Grid --}}
     <div class="row g-4">
         @forelse($stores as $store)
+        @php
+            $storeTheme = $store->themeConfig();
+        @endphp
         <div class="col-xxl-4 col-xl-4 col-lg-6 col-md-6 col-12">
             <div class="store-card">
 
                 {{-- Card Top Banner (Striped) --}}
                 <div class="store-card-header">
-                    <h5 class="store-type-text">
-                        {{ strtoupper($store->store_type ?: 'CUSTOM ECOMMERCE') }}
-                    </h5>
+                    <div class="d-flex align-items-center gap-2">
+                        <h5 class="store-type-text">
+                            {{ strtoupper($store->store_type ?: 'CUSTOM ECOMMERCE') }}
+                        </h5>
+                        @if($store->is_main)
+                            <span class="store-main-badge">Main</span>
+                        @endif
+                    </div>
                     <span class="store-status-pill {{ $store->status ? 'active' : 'inactive' }}">
                         {{ $store->status ? 'Active' : 'Inactive' }}
                     </span>
@@ -251,25 +326,38 @@
 
                     {{-- Middle Dashed Info Box --}}
                     <div class="store-info-box">
-                        {{-- Website URL --}}
-                        @if($store->website)
-                            <a href="{{ $store->website }}" target="_blank" class="store-info-url text-truncate" title="{{ $store->website }}">
-                                {{ $store->website }}
+                        {{-- Base URL --}}
+                        @if($store->base_url)
+                            @php
+                                $storeUrl = \Illuminate\Support\Str::startsWith($store->base_url, ['http://', 'https://'])
+                                    ? $store->base_url
+                                    : 'https://' . $store->base_url;
+                            @endphp
+                            <a href="{{ $storeUrl }}" target="_blank" class="store-info-url text-truncate" title="{{ $store->base_url }}">
+                                {{ $store->base_url }}
                             </a>
                         @else
-                            <span class="store-info-url text-muted">No website URL set</span>
+                            <span class="store-info-url text-muted">No base URL set</span>
                         @endif
 
-                        {{-- Prefix --}}
-                        <div class="mb-1" style="font-size: 12px; color: #475569;">
-                            Prefix:
-                            <span class="store-prefix-badge">
-                                {{ $store->prefix ?: ($store->code ?: 'N/A') }}
+                        {{-- Prefix & Theme --}}
+                        <div class="d-flex flex-wrap align-items-center gap-2 mb-1" style="font-size: 12px; color: #475569;">
+                            <span>
+                                Prefix:
+                                <span class="store-prefix-badge">
+                                    {{ $store->prefix ?: ($store->code ?: 'N/A') }}
+                                </span>
+                            </span>
+                            <span>
+                                Theme:
+                                <span class="store-theme-badge">
+                                    <i class="ri-palette-line me-1"></i>{{ $storeTheme['name'] ?? 'Primary (Default)' }}
+                                </span>
                             </span>
                         </div>
 
                         {{-- Owner / Contact --}}
-                        <div style="font-size: 12px; color: #64748b;">
+                        <div class="mb-1" style="font-size: 12px; color: #64748b;">
                             <span style="color: #6c5ce7; font-weight: 700;">Owner/Contact:</span>
                             @if($store->owner_name && $store->phone)
                                 {{ $store->owner_name }} ({{ $store->phone }})
@@ -279,6 +367,27 @@
                                 {{ $store->phone }}
                             @else
                                 <span class="text-muted">N/A</span>
+                            @endif
+                        </div>
+
+                        {{-- Theme Sync Status --}}
+                        <div class="d-flex flex-wrap align-items-center justify-content-between gap-1" style="font-size: 11px; color: #64748b;">
+                            <span>
+                                Sync:
+                                @if($store->last_sync_status === 'synced')
+                                    <span class="badge bg-success-transparent text-success">
+                                        Synced {{ $store->synced_theme_version ? 'v' . $store->synced_theme_version : '' }}
+                                    </span>
+                                @elseif($store->last_sync_status === 'failed')
+                                    <span class="badge bg-danger-transparent text-danger" title="{{ $store->last_sync_message }}">
+                                        Failed
+                                    </span>
+                                @else
+                                    <span class="badge bg-secondary-transparent text-muted">Pending</span>
+                                @endif
+                            </span>
+                            @if($store->last_synced_at)
+                                <span title="{{ $store->last_synced_at->toDateTimeString() }}">{{ $store->last_synced_at->diffForHumans() }}</span>
                             @endif
                         </div>
                     </div>
@@ -302,12 +411,14 @@
                             data-code="{{ $store->code }}"
                             data-prefix="{{ $store->prefix }}"
                             data-store_type="{{ $store->store_type }}"
-                            data-website="{{ $store->website }}"
+                            data-base_url="{{ $store->base_url }}"
                             data-owner_name="{{ $store->owner_name }}"
                             data-phone="{{ $store->phone }}"
                             data-email="{{ $store->email }}"
                             data-address="{{ $store->address }}"
                             data-status="{{ $store->status }}"
+                            data-is_main="{{ $store->is_main ? 1 : 0 }}"
+                            data-theme_id="{{ $store->theme_id ?? 1 }}"
                             data-logo="{{ $store->logo }}"
                             data-bs-toggle="modal"
                             data-bs-target="#editStoreModal"
@@ -323,6 +434,27 @@
                                 Delete
                             </button>
                         </form>
+                    </div>
+
+                    {{-- Theme Distribution / Sync Row --}}
+                    <div class="d-flex gap-2 mt-2">
+                        <form action="{{ route('stores.sync-theme', $store) }}" method="POST" class="flex-grow-1 d-flex">
+                            @csrf
+                            <button type="submit" class="store-btn w-100" style="background: #4f46e5; color: #fff;" title="Package & Push Theme to Store">
+                                <i class="ri-refresh-line me-1"></i> Sync Theme
+                            </button>
+                        </form>
+                        <button type="button" class="store-btn view-sync-keys"
+                            style="background: #f1f5f9; color: #334155; border: 1px solid #cbd5e1;"
+                            data-store_id="{{ $store->id }}"
+                            data-store_name="{{ $store->name }}"
+                            data-sync_token="{{ $store->sync_token }}"
+                            data-regen_url="{{ route('stores.sync-credentials', $store) }}"
+                            data-bs-toggle="modal"
+                            data-bs-target="#syncCredentialsModal"
+                            title="View Remote Store Sync Token">
+                            <i class="ri-key-2-line me-1"></i> Sync Key
+                        </button>
                     </div>
 
                 </div>
@@ -387,8 +519,8 @@
                             <input type="text" class="form-control" name="prefix" placeholder="e.g. USM">
                         </div>
                         <div class="col-md-6">
-                            <label class="form-label fw-semibold">Website URL</label>
-                            <input type="url" class="form-control" name="website" placeholder="https://example.com">
+                            <label class="form-label fw-semibold">Base URL</label>
+                            <input type="text" class="form-control" name="base_url" placeholder="https://example.com">
                         </div>
                         <div class="col-md-6">
                             <label class="form-label fw-semibold">Owner / Contact Person</label>
@@ -406,17 +538,48 @@
                             <label class="form-label fw-semibold">Address</label>
                             <textarea class="form-control" name="address" rows="2" placeholder="Store Address"></textarea>
                         </div>
-                        <div class="col-md-6">
+                        <div class="col-md-4">
                             <label class="form-label fw-semibold">Store Logo</label>
                             <input type="file" class="form-control" name="logo" accept="image/*">
-                            <small class="text-muted">Recommended: Transparent PNG or JPG (200x150)</small>
+                            <small class="text-muted">PNG or JPG (200x150)</small>
                         </div>
-                        <div class="col-md-6">
+                        <div class="col-md-4">
                             <label class="form-label fw-semibold">Status <span class="text-danger">*</span></label>
                             <select class="form-select" name="status" required>
                                 <option value="1" selected>Active</option>
                                 <option value="0">Inactive</option>
                             </select>
+                        </div>
+                        <div class="col-md-4">
+                            <label class="form-label fw-semibold">Main Store</label>
+                            <select class="form-select" name="is_main">
+                                <option value="1">Yes (Primary)</option>
+                                <option value="0" selected>No</option>
+                            </select>
+                        </div>
+                        <div class="col-12">
+                            <label class="form-label fw-semibold mb-2">Choose Theme <span class="text-danger">*</span></label>
+                            <div class="row g-2">
+                                @foreach($themes as $themeKey => $theme)
+                                    <div class="col-6 col-md-3">
+                                        <label class="theme-option-card" for="create_theme_{{ $theme['id'] }}">
+                                            <input class="theme-option-input" type="radio" name="theme_id"
+                                                id="create_theme_{{ $theme['id'] }}" value="{{ $theme['id'] }}"
+                                                {{ $loop->first ? 'checked' : '' }} required>
+                                            <div class="theme-option-thumb">
+                                                @if(!empty($theme['image']) && file_exists(public_path($theme['image'])))
+                                                    <img src="{{ asset($theme['image']) }}" alt="{{ $theme['name'] }}">
+                                                @else
+                                                    <i class="ri-layout-4-line fs-24 text-primary mb-1"></i>
+                                                    <span class="badge bg-light text-dark border" style="font-size: 10px;">{{ $theme['file_path'] }}</span>
+                                                @endif
+                                            </div>
+                                            <span class="fw-bold fs-12 text-dark">{{ $theme['name'] }}</span>
+                                            <span class="text-muted" style="font-size: 11px;">#{{ $theme['id'] }} &middot; {{ $themeKey }}</span>
+                                        </label>
+                                    </div>
+                                @endforeach
+                            </div>
                         </div>
                     </div>
                 </div>
@@ -461,8 +624,8 @@
                             <input type="text" class="form-control" id="edit_prefix" name="prefix">
                         </div>
                         <div class="col-md-6">
-                            <label class="form-label fw-semibold">Website URL</label>
-                            <input type="url" class="form-control" id="edit_website" name="website">
+                            <label class="form-label fw-semibold">Base URL</label>
+                            <input type="text" class="form-control" id="edit_base_url" name="base_url" placeholder="https://example.com">
                         </div>
                         <div class="col-md-6">
                             <label class="form-label fw-semibold">Owner / Contact Person</label>
@@ -480,18 +643,48 @@
                             <label class="form-label fw-semibold">Address</label>
                             <textarea class="form-control" id="edit_address" name="address" rows="2"></textarea>
                         </div>
-                        <div class="col-md-6">
+                        <div class="col-md-4">
                             <label class="form-label fw-semibold">Store Logo</label>
                             <input type="file" class="form-control" id="edit_logo" name="logo" accept="image/*">
                             <small class="text-muted">Leave empty to keep existing logo</small>
                             <div id="current-logo" class="mt-2"></div>
                         </div>
-                        <div class="col-md-6">
+                        <div class="col-md-4">
                             <label class="form-label fw-semibold">Status <span class="text-danger">*</span></label>
                             <select class="form-select" id="edit_status" name="status" required>
                                 <option value="1">Active</option>
                                 <option value="0">Inactive</option>
                             </select>
+                        </div>
+                        <div class="col-md-4">
+                            <label class="form-label fw-semibold">Main Store</label>
+                            <select class="form-select" id="edit_is_main" name="is_main">
+                                <option value="1">Yes (Primary)</option>
+                                <option value="0">No</option>
+                            </select>
+                        </div>
+                        <div class="col-12">
+                            <label class="form-label fw-semibold mb-2">Choose Theme <span class="text-danger">*</span></label>
+                            <div class="row g-2">
+                                @foreach($themes as $themeKey => $theme)
+                                    <div class="col-6 col-md-3">
+                                        <label class="theme-option-card" for="edit_theme_{{ $theme['id'] }}">
+                                            <input class="theme-option-input edit-theme-radio" type="radio" name="theme_id"
+                                                id="edit_theme_{{ $theme['id'] }}" value="{{ $theme['id'] }}" required>
+                                            <div class="theme-option-thumb">
+                                                @if(!empty($theme['image']) && file_exists(public_path($theme['image'])))
+                                                    <img src="{{ asset($theme['image']) }}" alt="{{ $theme['name'] }}">
+                                                @else
+                                                    <i class="ri-layout-4-line fs-24 text-primary mb-1"></i>
+                                                    <span class="badge bg-light text-dark border" style="font-size: 10px;">{{ $theme['file_path'] }}</span>
+                                                @endif
+                                            </div>
+                                            <span class="fw-bold fs-12 text-dark">{{ $theme['name'] }}</span>
+                                            <span class="text-muted" style="font-size: 11px;">#{{ $theme['id'] }} &middot; {{ $themeKey }}</span>
+                                        </label>
+                                    </div>
+                                @endforeach
+                            </div>
                         </div>
                     </div>
                 </div>
@@ -512,12 +705,14 @@
         const code       = $(this).data('code');
         const prefix     = $(this).data('prefix');
         const storeType  = $(this).data('store_type');
-        const website    = $(this).data('website');
+        const baseUrl    = $(this).data('base_url');
         const ownerName  = $(this).data('owner_name');
         const phone      = $(this).data('phone');
         const email      = $(this).data('email');
         const address    = $(this).data('address');
         const status     = $(this).data('status');
+        const isMain     = $(this).data('is_main');
+        const themeId    = $(this).data('theme_id') || 1;
         const logo       = $(this).data('logo');
 
         $('#edit_id').val(id);
@@ -525,12 +720,19 @@
         $('#edit_code').val(code);
         $('#edit_prefix').val(prefix || code);
         $('#edit_store_type').val(storeType || 'Custom Ecommerce');
-        $('#edit_website').val(website || '');
+        $('#edit_base_url').val(baseUrl || '');
         $('#edit_owner_name').val(ownerName || '');
         $('#edit_phone').val(phone || '');
         $('#edit_email').val(email || '');
         $('#edit_address').val(address || '');
         $('#edit_status').val(status);
+        $('#edit_is_main').val(isMain);
+
+        $('.edit-theme-radio').prop('checked', false);
+        $(`#edit_theme_${themeId}`).prop('checked', true);
+        if (!$('.edit-theme-radio:checked').length) {
+            $('.edit-theme-radio').first().prop('checked', true);
+        }
 
         if (logo) {
             $('#current-logo').html(`<img src="{{ asset('/') }}${logo}" class="rounded border p-1" style="max-height:50px;">`);
@@ -568,7 +770,60 @@
     $('#createStoreModal').on('hidden.bs.modal', function () {
         $(this).find('form').trigger('reset');
     });
+
+    $(document).on('click', '.view-sync-keys', function () {
+        const storeId = $(this).data('store_id');
+        const name = $(this).data('store_name');
+        const token = $(this).data('sync_token') || '(not generated yet — click Generate Token)';
+        const regenUrl = $(this).data('regen_url');
+
+        $('#sync_modal_store_name').text(name);
+        $('#sync_modal_token').val(token);
+        $('#sync_modal_env').val([
+            'THEME_IS_REMOTE=true',
+            'THEME_MASTER_URL={{ rtrim(config("app.url"), "/") }}',
+            `THEME_STORE_ID=${storeId}`,
+            `THEME_SYNC_TOKEN=${token}`,
+        ].join('\n'));
+        $('#sync_modal_regen_form').attr('action', regenUrl);
+    });
 </script>
 @endpush
+
+{{-- ═══════════════════════════════════════════════════════════════
+     SYNC TOKEN MODAL
+═══════════════════════════════════════════════════════════════ --}}
+<div class="modal fade" id="syncCredentialsModal" tabindex="-1" aria-hidden="true">
+    <div class="modal-dialog modal-dialog-centered">
+        <div class="modal-content border-0 shadow">
+            <div class="modal-header bg-light">
+                <h6 class="modal-title fw-bold">
+                    <i class="ri-key-2-line me-1 text-primary"></i> Theme Sync Token — <span id="sync_modal_store_name"></span>
+                </h6>
+                <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+            </div>
+            <div class="modal-body p-4">
+                <div class="mb-3">
+                    <label class="form-label fw-semibold">Store Sync Token (<code>X-Sync-Token</code>)</label>
+                    <input type="text" class="form-control font-monospace fs-12" id="sync_modal_token" readonly>
+                </div>
+                <div>
+                    <label class="form-label fw-semibold">Remote Store <code>.env</code></label>
+                    <textarea class="form-control font-monospace fs-12 bg-light" id="sync_modal_env" rows="4" readonly></textarea>
+                    <small class="text-muted">Paste these into the remote store's <code>.env</code> so it uses <code>ThemeService</code> (API) and accepts theme ZIP uploads at <code>POST /api/v1/theme/sync</code>.</small>
+                </div>
+            </div>
+            <div class="modal-footer bg-light justify-content-between">
+                <form id="sync_modal_regen_form" method="POST" class="d-inline">
+                    @csrf
+                    <button type="submit" class="btn btn-outline-warning btn-sm fw-semibold">
+                        <i class="ri-refresh-line me-1"></i> Generate / Rotate Token
+                    </button>
+                </form>
+                <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Close</button>
+            </div>
+        </div>
+    </div>
+</div>
 
 </x-backend-layout>

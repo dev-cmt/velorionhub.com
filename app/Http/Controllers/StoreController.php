@@ -6,9 +6,11 @@ use App\Models\Courier;
 use App\Models\CourierSetting;
 use App\Models\Store;
 use Illuminate\Http\Request;
-use App\Helpers\ImageHelper; // Assuming this helper is available
+use App\Helpers\ImageHelper;
+use Illuminate\Support\Facades\File;
 use Illuminate\Validation\Rule;
 use Illuminate\Support\Facades\Http;
+use ZipArchive;
 
 class StoreController extends Controller
 {
@@ -19,26 +21,41 @@ class StoreController extends Controller
     {
         // Paginate stores, ordering by the 'id' descending to show latest first
         $stores = Store::latest()->paginate(10);
-        return view('backend.stores.index', compact('stores'));
+        $themes = Store::availableThemes();
+        return view('backend.stores.index', compact('stores', 'themes'));
     }
 
     /**
-     * Store a newly created store.
+     * Validate store create/update payload.
      */
-    public function store(Request $request)
+    protected function validateStoreData(Request $request, ?Store $store = null): array
     {
+        $themeIds = array_column(Store::availableThemes(), 'id');
+
         $validated = $request->validate([
-            'name' => 'required|string|max:255|unique:stores,name',
-            'code' => 'required|string|max:50|unique:stores,code',
+            'name' => [
+                'required',
+                'string',
+                'max:255',
+                Rule::unique('stores', 'name')->ignore($store?->id),
+            ],
+            'code' => [
+                'required',
+                'string',
+                'max:50',
+                Rule::unique('stores', 'code')->ignore($store?->id),
+            ],
             'prefix' => 'nullable|string|max:30',
             'store_type' => 'nullable|string|max:50',
-            'website' => 'nullable|string|max:255',
+            'base_url' => 'nullable|string|max:255',
             'owner_name' => 'nullable|string|max:100',
             'phone' => 'nullable|string|max:30',
             'email' => 'nullable|email|max:255',
             'address' => 'nullable|string',
             'logo' => 'nullable|image|mimes:jpeg,jpg,png,gif,webp|max:2048',
             'status' => 'required|boolean',
+            'is_main' => 'nullable|boolean',
+            'theme_id' => ['required', 'integer', Rule::in($themeIds)],
         ]);
 
         if (empty($validated['prefix']) && !empty($validated['code'])) {
@@ -47,13 +64,29 @@ class StoreController extends Controller
         if (empty($validated['store_type'])) {
             $validated['store_type'] = 'Custom Ecommerce';
         }
+        $validated['is_main'] = (int) ($validated['is_main'] ?? 0);
+
+        return $validated;
+    }
+
+    /**
+     * Store a newly created store.
+     */
+    public function store(Request $request)
+    {
+        $validated = $this->validateStoreData($request);
 
         // Handle logo upload
         if ($request->hasFile('logo')) {
             $validated['logo'] = ImageHelper::uploadImage($request->file('logo'), 'uploads/stores');
         }
 
-        Store::create($validated);
+        $store = Store::create($validated);
+        $store->ensureSyncToken();
+
+        if ($store->is_main) {
+            Store::where('id', '!=', $store->id)->update(['is_main' => 0]);
+        }
 
         return redirect()->route('stores.index')->with('success', 'Store created successfully.');
     }
@@ -63,39 +96,12 @@ class StoreController extends Controller
      */
     public function update(Request $request)
     {
-        $store = Store::findOrFail($request->id);
-
-        $validated = $request->validate([
+        $request->validate([
             'id' => 'required|exists:stores,id',
-            'name' => [
-                'required',
-                'string',
-                'max:255',
-                Rule::unique('stores', 'name')->ignore($store->id),
-            ],
-            'code' => [
-                'required',
-                'string',
-                'max:50',
-                Rule::unique('stores', 'code')->ignore($store->id),
-            ],
-            'prefix' => 'nullable|string|max:30',
-            'store_type' => 'nullable|string|max:50',
-            'website' => 'nullable|string|max:255',
-            'owner_name' => 'nullable|string|max:100',
-            'phone' => 'nullable|string|max:30',
-            'email' => 'nullable|email|max:255',
-            'address' => 'nullable|string',
-            'logo' => 'nullable|image|mimes:jpeg,jpg,png,gif,webp|max:2048',
-            'status' => 'required|boolean',
         ]);
 
-        if (empty($validated['prefix']) && !empty($validated['code'])) {
-            $validated['prefix'] = $validated['code'];
-        }
-        if (empty($validated['store_type'])) {
-            $validated['store_type'] = 'Custom Ecommerce';
-        }
+        $store = Store::findOrFail($request->id);
+        $validated = $this->validateStoreData($request, $store);
 
         // Handle logo upload (delete old logo if exists)
         if ($request->hasFile('logo')) {
@@ -105,10 +111,21 @@ class StoreController extends Controller
             unset($validated['logo']);
         }
 
-        // Remove 'id' from the validated array before update
-        unset($validated['id']);
-
         $store->update($validated);
+
+        if ($store->is_main) {
+            Store::where('id', '!=', $store->id)->update(['is_main' => 0]);
+        } elseif (filled($store->base_url)) {
+            $syncResult = $this->sendThemeZipToRemote($store);
+            if ($syncResult['ok']) {
+                return redirect()->route('stores.index')
+                    ->with('success', "Store updated and theme synced to {$store->name} (backup saved).");
+            }
+
+            return redirect()->route('stores.index')
+                ->with('success', 'Store updated successfully (backup ZIP saved on main system).')
+                ->withErrors("Remote theme sync failed: {$syncResult['message']}");
+        }
 
         return redirect()->route('stores.index')->with('success', 'Store updated successfully.');
     }
@@ -126,6 +143,109 @@ class StoreController extends Controller
         $store->delete();
 
         return redirect()->route('stores.index')->with('success', 'Store deleted successfully.');
+    }
+
+    /**
+     * Zip the store's assigned theme files, keep a backup on Main, and upload to remote store.
+     */
+    public function syncTheme(Store $store)
+    {
+        if (blank($store->base_url)) {
+            return redirect()->route('stores.index')->withErrors("Store '{$store->name}' has no base URL.");
+        }
+
+        $result = $this->sendThemeZipToRemote($store);
+
+        return $result['ok']
+            ? redirect()->route('stores.index')->with('success', "Theme sent to {$store->name} (backup saved).")
+            : redirect()->route('stores.index')->withErrors("Sync failed for {$store->name}: {$result['message']}");
+    }
+
+    /**
+     * Create theme ZIP (Controller, ThemeService, public/themes/{slug}, views/themes/{slug}),
+     * keep a backup ZIP on the Main System, and send it to the remote store.
+     */
+    protected function sendThemeZipToRemote(Store $store): array
+    {
+        $token = $store->ensureSyncToken();
+        $theme = $store->themeConfig();
+        $slug = $theme['slug'] ?? 'primary';
+        $version = $theme['version'] ?? '1.0.0';
+
+        // 1. Build ZIP and keep a backup in storage/app/theme-backups/
+        $backupDir = storage_path('app/theme-backups');
+        File::ensureDirectoryExists($backupDir);
+        $zipPath = $backupDir . DIRECTORY_SEPARATOR . "{$store->code}-{$slug}-" . now()->format('Ymd_His') . '.zip';
+
+        $zip = new ZipArchive();
+        if ($zip->open($zipPath, ZipArchive::CREATE | ZipArchive::OVERWRITE) !== true) {
+            return ['ok' => false, 'message' => 'Could not create theme backup ZIP file.', 'backup_path' => null];
+        }
+
+        $filesToInclude = [
+            $theme['controller_file'] ?? null,
+            'app/Services/Frontend/ThemeService.php',
+            'routes/frontend.php',
+        ];
+        foreach ($filesToInclude as $file) {
+            if ($file && is_file(base_path($file))) {
+                $zip->addFile(base_path($file), $file);
+            }
+        }
+
+        $dirsToInclude = [
+            $theme['view_dir'] ?? "resources/views/themes/{$slug}",
+            $theme['public_dir'] ?? "public/themes/{$slug}",
+        ];
+        foreach ($dirsToInclude as $dir) {
+            if (is_dir(base_path($dir))) {
+                foreach (File::allFiles(base_path($dir)) as $item) {
+                    $rel = ltrim(str_replace('\\', '/', $item->getRelativePathname()), '/');
+                    $zip->addFile($item->getRealPath(), "{$dir}/{$rel}");
+                }
+            }
+        }
+        $zip->close();
+
+        // 2. Upload the ZIP file to the remote store's /api/v1/theme/sync endpoint
+        $baseUrl = str_starts_with($store->base_url, 'http') ? $store->base_url : 'https://' . $store->base_url;
+        $url = rtrim($baseUrl, '/') . '/api/v1/theme/sync';
+
+        try {
+            $response = Http::timeout(60)
+                ->withHeaders(['X-Sync-Token' => $token, 'Accept' => 'application/json'])
+                ->attach('theme_zip', file_get_contents($zipPath), "{$slug}.zip")
+                ->post($url, [
+                    'theme_id' => $theme['id'],
+                    'theme_slug' => $slug,
+                    'version' => $version,
+                ]);
+
+            $ok = $response->successful();
+            $msg = $response->json('message') ?? ($ok ? 'Theme synced.' : 'HTTP ' . $response->status());
+        } catch (\Throwable $e) {
+            $ok = false;
+            $msg = $e->getMessage();
+        }
+
+        $store->update([
+            'synced_theme_version' => $ok ? $version : $store->synced_theme_version,
+            'last_synced_at' => now(),
+            'last_sync_status' => $ok ? 'synced' : 'failed',
+            'last_sync_message' => $msg,
+        ]);
+
+        return ['ok' => $ok, 'message' => $msg, 'backup_path' => $zipPath];
+    }
+
+    /**
+     * Generate or rotate the store's sync token.
+     */
+    public function regenerateSyncCredentials(Store $store)
+    {
+        $store->ensureSyncToken(true);
+
+        return redirect()->route('stores.index')->with('success', "Sync token regenerated for {$store->name}.");
     }
 
 

@@ -33,9 +33,15 @@
         @endif
         @if($products->isNotEmpty())
         <div class="row g-4">
+            @php
+                $themeProductView = ($filePath ?? config('theme.getTheme.file_path', 'themes.primary')) . '.partials.product-item';
+                if (!view()->exists($themeProductView)) {
+                    $themeProductView = 'themes.primary.partials.product-item';
+                }
+            @endphp
             @foreach($products as $product)
             <div class="{{ $colClass }}">
-                @include('frontend.partials.product-item', ['product' => $product])
+                @include($themeProductView, ['product' => $product])
             </div>
             @endforeach
         </div>
